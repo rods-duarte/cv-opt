@@ -1,0 +1,50 @@
+from datetime import datetime, timedelta, timezone
+import os
+import httpx
+from jose import jwt
+
+class AuthService:
+    def create_jwt_token(self, user_id: int, user_email: str):
+        payload = {
+            "user_id": user_id,
+            "user_email": user_email,
+            "exp": datetime.now(timezone.utc) + timedelta(days=1)  # Token valid for 1 day
+        }
+        token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+        return token
+
+    def verify_jwt_token(self, token: str):
+        try:
+            payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
+            return payload
+        except jwt.ExpiredSignatureError:
+            return None
+        except jwt.JWTError:
+            return None
+
+    async def get_google_token(self, code: str):
+        async with httpx.AsyncClient() as client:
+            token_response = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "client_id": os.getenv("GOOGLE_CLIENT_ID"),
+                    "client_secret": os.getenv("GOOGLE_CLIENT_SECRET"),
+                    "code": code,
+                    "grant_type": "authorization_code",
+                    "redirect_uri": "http://localhost:8000/auth/signup/google/callback",
+                }
+            )
+            token_response.raise_for_status()
+            token_data = token_response.json()
+            access_token = token_data.get("access_token")
+        return access_token
+    
+    async def get_google_user_info(self, access_token: str):
+        async with httpx.AsyncClient() as client:
+            user_info_response = await client.get(
+                "https://www.googleapis.com/oauth2/v1/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"}
+            )
+            user_info_response.raise_for_status()
+            user_info = user_info_response.json()
+        return user_info

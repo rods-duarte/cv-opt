@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-py"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum AuthProvider {
+    GOOGLE
+    LOCAL
+}
+
+model User {
+    id            Int          @id @default(autoincrement())
+    email         String       @unique @db.VarChar(255)
+    password_hash String?      @db.VarChar(255)
+    provider      AuthProvider @default(LOCAL)
+    created_at    DateTime     @default(now()) @map("created_at")
+    updated_at    DateTime?    @updatedAt @map("updated_at")
+
+    resumes          Resume[]
+    job_applications JobApplication[]
+    ia_interactions  IAInteraction[]
+
+    @@map("users")
+}
+
+model Resume {
+    id         Int       @id @default(autoincrement())
+    user_id    Int       @map("user_id")
+    name       String    @db.VarChar(255)
+    content    String    @db.Text
+    url        String?   @db.VarChar(255)
+    created_at DateTime  @default(now()) @map("created_at")
+    updated_at DateTime? @updatedAt @map("updated_at")
+
+    user             User             @relation(fields: [user_id], references: [id])
+    job_applications JobApplication[]
+    ia_interactions  IAInteraction[]
+
+    @@map("resumes")
+}
+
+model JobApplication {
+    id              Int       @id @default(autoincrement())
+    user_id         Int       @map("user_id")
+    company_name    String    @db.VarChar(255)
+    job_title       String    @db.VarChar(255)
+    job_description String?   @db.Text
+    resume_id       Int       @map("resume_id")
+    status          String    @default("sent") @db.VarChar(50)
+    created_at      DateTime  @default(now()) @map("created_at")
+    updated_at      DateTime? @updatedAt @map("updated_at")
+
+    user            User            @relation(fields: [user_id], references: [id])
+    resume          Resume          @relation(fields: [resume_id], references: [id])
+    tracking_links  TrackingLink[]
+    ia_interactions IAInteraction[]
+
+    @@map("job_applications")
+}
+
+model TrackingLink {
+    id             Int      @id @default(autoincrement())
+    application_id Int      @map("application_id")
+    original_url   String   @db.VarChar(255)
+    short_url      String   @db.VarChar(255)
+    created_at     DateTime @default(now()) @map("created_at")
+
+    job_application JobApplication  @relation(fields: [application_id], references: [id])
+    tracking_clicks TrackingClick[]
+
+    @@map("tracking_links")
+}
+
+model TrackingClick {
+    id               Int      @id @default(autoincrement())
+    tracking_link_id Int      @map("tracking_link_id")
+    timestamp        DateTime @default(now()) @map("timestamp")
+    user_agent       String?  @db.VarChar(255)
+    ip_address       String?  @db.VarChar(45)
+
+    tracking_link TrackingLink @relation(fields: [tracking_link_id], references: [id])
+
+    @@map("tracking_clicks")
+}
+
+model IAInteraction {
+    id             Int      @id @default(autoincrement())
+    user_id        Int      @map("user_id")
+    application_id Int?     @map("application_id")
+    prompt         String   @db.Text
+    response       String   @db.Text
+    model_used     String?  @db.VarChar(50)
+    created_at     DateTime @default(now()) @map("created_at")
+
+    user            User            @relation(fields: [user_id], references: [id])
+    job_application JobApplication? @relation(fields: [application_id], references: [id])
+    Resume          Resume?         @relation(fields: [resumeId], references: [id])
+    resumeId        Int?
+
+    @@map("ia_interactions")
+}

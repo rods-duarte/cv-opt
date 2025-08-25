@@ -11,7 +11,18 @@ import {
 } from "@mui/material";
 import GoogleIcon from "@mui/icons-material/Google";
 import theme from "../../theme";
-import api from "@/api";
+import { useAuth } from "@/contexts/authContext";
+import { useState } from "react";
+import { useModal } from "@/contexts/modalContext";
+
+interface LoginForm {
+  email: string;
+  password: string;
+}
+
+interface RegisterForm extends LoginForm {
+  confirmPassword: string;
+}
 
 const StyledButton = styled(Button)(({ theme }) => ({
   width: "100%",
@@ -23,6 +34,18 @@ const StyledButton = styled(Button)(({ theme }) => ({
 }));
 
 export default function LoginPage() {
+  const { login, register } = useAuth();
+  const { openLoadingModal, openErrorModal ,closeModal } = useModal();
+  const [loginForm, setLoginForm] = useState<LoginForm>({
+    email: "",
+    password: "",
+  });
+  const [registerForm, setRegisterForm] = useState<RegisterForm>({
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
   return (
     <Box
       sx={{
@@ -30,7 +53,7 @@ export default function LoginPage() {
         width: "100%",
         minHeight: "fit-content",
         height: "calc(100vh - 64px)",
-        marginTop: "80px",
+        marginTop: "70px",
         display: "flex",
         flexDirection: "row",
         alignItems: "center",
@@ -42,11 +65,11 @@ export default function LoginPage() {
       {/* Login Card */}
       <Card
         sx={{
-          padding: 5,
+          padding: 2,
           minWidth: 350,
           maxWidth: 600,
           width: "calc(50% - 4px)",
-          height: "100%",
+          height: "calc(100% - 30px)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -83,6 +106,12 @@ export default function LoginPage() {
             gap: 2,
           }}
           color="transparent"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            openLoadingModal();
+            await login(loginForm.email, loginForm.password);
+            closeModal();
+          }}
         >
           <TextField
             label="E-mail"
@@ -91,6 +120,11 @@ export default function LoginPage() {
             fullWidth
             required
             autoComplete="email"
+            value={loginForm.email}
+            onChange={(e) => {
+              e.preventDefault();
+              setLoginForm((prev) => ({ ...prev, email: e.target.value }));
+            }}
           />
           <TextField
             label="Senha"
@@ -99,8 +133,18 @@ export default function LoginPage() {
             fullWidth
             required
             autoComplete="current-password"
+            value={loginForm.password}
+            onChange={(e) => {
+              e.preventDefault();
+              setLoginForm((prev) => ({ ...prev, password: e.target.value }));
+            }}
           />
-          <StyledButton variant="contained" type="submit" color="primary">
+          <StyledButton
+            variant="contained"
+            type="submit"
+            color="primary"
+            disabled={loginForm.email === "" || loginForm.password === ""}
+          >
             Entrar
           </StyledButton>
         </Box>
@@ -123,9 +167,7 @@ export default function LoginPage() {
             textTransform: "none",
             fontSize: 18,
           }}
-          onClick={() => {
-            api.signInWithGoogle();
-          }}
+          onClick={() => {}}
         >
           <GoogleIcon sx={{ marginRight: 1, color: "#EA4335" }} />
           Continuar com o Google
@@ -135,11 +177,11 @@ export default function LoginPage() {
       {/* Register Card  */}
       <Card
         sx={{
-          padding: 5,
+          padding: 2,
           minWidth: 350,
           maxWidth: 600,
           width: "calc(50% - 4px)",
-          height: "100%",
+          height: "calc(100% - 30px)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -176,6 +218,19 @@ export default function LoginPage() {
             gap: 2,
           }}
           color="transparent"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            openLoadingModal();
+            try {
+              const response = await register(registerForm.email, registerForm.password, registerForm.confirmPassword);
+              console.log('REGISTER RESPONSE PAGE: ', response);
+              closeModal();
+            } catch (error) {
+              console.error('REGISTER ERROR PAGE: ', error);
+              closeModal();
+              openErrorModal('Erro ao cadastrar. Verifique os dados e tente novamente.', 'Erro ao cadastrar');
+            }
+          }}
         >
           <TextField
             label="E-mail"
@@ -184,6 +239,11 @@ export default function LoginPage() {
             fullWidth
             required
             autoComplete="email"
+            value={registerForm.email}
+            onChange={(e) => {
+              e.preventDefault();
+              setRegisterForm((prev) => ({ ...prev, email: e.target.value }));
+            }}
           />
           <TextField
             label="Senha"
@@ -192,6 +252,11 @@ export default function LoginPage() {
             fullWidth
             required
             autoComplete="new-password"
+            value={registerForm.password}
+            onChange={(e) => {
+              e.preventDefault();
+              setRegisterForm((prev) => ({ ...prev, password: e.target.value }));
+            }}
           />
           <TextField
             label="Confirmar Senha"
@@ -200,8 +265,13 @@ export default function LoginPage() {
             fullWidth
             required
             autoComplete="new-password"
+            value={registerForm.confirmPassword}
+            onChange={(e) => {
+              e.preventDefault();
+              setRegisterForm((prev) => ({ ...prev, confirmPassword: e.target.value }));
+            }}
           />
-          <StyledButton variant="contained" type="submit" color="primary">
+          <StyledButton variant="contained" type="submit" color="primary" disabled={registerForm.email === "" || registerForm.password === "" || registerForm.confirmPassword === ""}>
             Cadastrar
           </StyledButton>
         </Box>

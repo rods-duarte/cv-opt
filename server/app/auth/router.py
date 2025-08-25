@@ -20,9 +20,6 @@ async def get_access_token(auth_data: AuthUserSchema, user_service: users_servic
     
     token = auth_service.create_jwt_token(user.id, user.email)
 
-    #TODO: validar se isso funciona
-    response.set_cookie(key="access_token", value=token, httponly=True, max_age=86400)
-
     return AuthResponseSchema(access_token=token)
     
 
@@ -52,6 +49,5 @@ async def google_callback(request: Request, user_service: users_service_dependen
     user_to_authenticate = await user_service.get_or_create_user(email=user_email, provider="GOOGLE")
 
     token = auth_service.create_jwt_token(user_to_authenticate.id, user_to_authenticate.email)
-    response = RedirectResponse(url="http://localhost:3000")
-    response.set_cookie(key="access_token", value=token, httponly=True, max_age=86400)
+    response = RedirectResponse(url="http://localhost:3000?access_token=" + token, status_code=status.HTTP_302_FOUND)
     return response

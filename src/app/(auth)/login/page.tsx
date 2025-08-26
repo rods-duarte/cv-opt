@@ -5,7 +5,6 @@ import {
   Typography,
   Button,
   styled,
-  TextField,
   Card,
   alpha,
 } from "@mui/material";
@@ -38,7 +37,7 @@ export default function LoginPage() {
   const { login, register } = useAuth();
   const { openErrorModal, openLoadingModal, closeModal } = useModal();
 
-  const loginFields: FormField[] = [
+  const loginFields: FormField<LoginForm>[] = [
     {
       id: "email",
       label: "E-mail",
@@ -58,7 +57,7 @@ export default function LoginPage() {
       autoComplete: "current-password",
     },
   ];
-  const registerFields: FormField[] = [
+  const registerFields: FormField<RegisterForm>[] = [
     {
       id: "email",
       label: "E-mail",
@@ -78,7 +77,7 @@ export default function LoginPage() {
       autoComplete: "new-password",
     },
     {
-      id: "confirm_password",
+      id: "confirmPassword",
       label: "Confirmar Senha",
       type: "password",
       variant: "outlined",
@@ -96,7 +95,7 @@ export default function LoginPage() {
     },
   ];
 
-  const loginForm = useForm({
+  const loginForm = useForm<LoginForm>({
     fields: loginFields,
     submitCallback: async (formValues) => {
       try {
@@ -121,7 +120,7 @@ export default function LoginPage() {
     },
   });
 
-  const registerForm = useForm({
+  const registerForm = useForm<RegisterForm>({
     fields: registerFields,
     submitCallback: async (formValues) => {
       try {

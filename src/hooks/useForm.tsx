@@ -6,22 +6,21 @@ import {
   useMemo,
 } from "react";
 
-export interface FormField {
-  id: string;
+export interface FormField<T> {
+  id: keyof T ;
   label: string;
   type: HTMLInputTypeAttribute | undefined;
   variant: "outlined" | "filled" | "standard";
   fullWidth: boolean;
   required: boolean;
   autoComplete?: string;
-  value?: string;
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  validations?: FieldValidation[];
+  initialValue?: string;
+  validations?: FieldValidation<T>[];
 }
 
-interface FieldValidation {
+interface FieldValidation<T> {
   errorMessage: string;
-  validationCallback: (value: string, formValues: FormState) => boolean;
+  validationCallback: (value: string, formValues: T) => boolean;
 }
 
 export interface FormError {
@@ -29,18 +28,27 @@ export interface FormError {
   message: string;
 }
 
-interface FormState {
-  [key: string]: string;
+export interface FormState {
+  [key: string]: any;
 }
 
-interface Props {
-  fields: FormField[];
-  submitCallback: (formValues: FormState) => void | Promise<void>;
+interface Props<T> {
+  fields: FormField<T>[];
+  submitCallback: (formValues: T) => void | Promise<void>;
 }
 
-export default function useForm({ fields, submitCallback }: Props) {
-  const [formValues, setFormValues] = useState<FormState>({});
+export default function useForm<T extends FormState>({ fields, submitCallback }: Props<T>) {
+  const [formValues, setFormValues] = useState<T>({} as T);
   const [formError, setFormError] = useState<FormError | null>(null);
+
+  useEffect(() => {
+    const initialValues = fields.reduce((acc, field) => {
+        acc[field.id] = field.initialValue || "";
+        return acc;
+    }, {} as Record<keyof T, string>);
+
+    setFormValues(initialValues as T);
+  }, []);
 
   const canSubmit = useMemo(() => {
     const requiredFields = fields
@@ -58,7 +66,7 @@ export default function useForm({ fields, submitCallback }: Props) {
       for (const validation of field.validations) {
         if (validation.validationCallback(formValues[field.id] || "", formValues)) {
           return {
-            fieldId: field.id,
+            fieldId: String(field.id),
             message: validation.errorMessage,
           };
         }
@@ -87,15 +95,6 @@ export default function useForm({ fields, submitCallback }: Props) {
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
     setFormValues((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  }, []);
-
-  useEffect(() => {
-    // Initialize form fields state based on the provided fields
-    const tempFormFields = { ...formValues };
-    fields.forEach((field) => {
-      tempFormFields[field.id] = field?.value || "";
-    });
-    setFormValues(tempFormFields);
   }, []);
 
   return {

@@ -12,8 +12,9 @@ import {
 import GoogleIcon from "@mui/icons-material/Google";
 import theme from "../../theme";
 import { useAuth } from "@/contexts/authContext";
-import { useState } from "react";
 import { useModal } from "@/contexts/modalContext";
+import Form from "@/components/Form";
+import useForm, { FormField } from "@/hooks/useForm";
 
 interface LoginForm {
   email: string;
@@ -35,15 +36,105 @@ const StyledButton = styled(Button)(({ theme }) => ({
 
 export default function LoginPage() {
   const { login, register } = useAuth();
-  const { openLoadingModal, openErrorModal ,closeModal } = useModal();
-  const [loginForm, setLoginForm] = useState<LoginForm>({
-    email: "",
-    password: "",
+  const { openErrorModal, openLoadingModal, closeModal } = useModal();
+
+  const loginFields: FormField[] = [
+    {
+      id: "email",
+      label: "E-mail",
+      type: "email",
+      variant: "outlined",
+      fullWidth: true,
+      required: true,
+      autoComplete: "email",
+    },
+    {
+      id: "password",
+      label: "Senha",
+      type: "password",
+      variant: "outlined",
+      fullWidth: true,
+      required: true,
+      autoComplete: "current-password",
+    },
+  ];
+  const registerFields: FormField[] = [
+    {
+      id: "email",
+      label: "E-mail",
+      type: "email",
+      variant: "outlined",
+      fullWidth: true,
+      required: true,
+      autoComplete: "email",
+    },
+    {
+      id: "password",
+      label: "Senha",
+      type: "password",
+      variant: "outlined",
+      fullWidth: true,
+      required: true,
+      autoComplete: "new-password",
+    },
+    {
+      id: "confirm_password",
+      label: "Confirmar Senha",
+      type: "password",
+      variant: "outlined",
+      fullWidth: true,
+      required: true,
+      autoComplete: "new-password",
+      validations: [
+        {
+          errorMessage: "As senhas não coincidem.",
+          validationCallback: (value, formValues) => {
+            return value !== formValues["password"];
+          },
+        }
+      ]
+    },
+  ];
+
+  const loginForm = useForm({
+    fields: loginFields,
+    submitCallback: async (formValues) => {
+      try {
+        openLoadingModal();
+        const response = await login(formValues.email, formValues.password);
+        console.log("LOGIN RESPONSE PAGE: ", response);
+        if (!response) {
+          openErrorModal(
+            "Credenciais inválidas. Verifique seu e-mail e senha.",
+            "Erro ao entrar"
+          );
+        } else {
+          closeModal();
+        }
+      } catch (error) {
+        console.error("LOGIN ERROR PAGE: ", error);
+        openErrorModal(
+          "Erro ao entrar. Tente novamente mais tarde.",
+          "Erro ao entrar"
+        );
+      }
+    },
   });
-  const [registerForm, setRegisterForm] = useState<RegisterForm>({
-    email: "",
-    password: "",
-    confirmPassword: "",
+
+  const registerForm = useForm({
+    fields: registerFields,
+    submitCallback: async (formValues) => {
+      try {
+        const response = await register(
+          formValues.email,
+          formValues.password,
+          formValues.confirmPassword
+        );
+        console.log("REGISTER RESPONSE PAGE: ", response);
+      } catch (error) {
+        console.error("REGISTER ERROR PAGE: ", error);
+      }
+    },
   });
 
   return (
@@ -97,57 +188,16 @@ export default function LoginPage() {
         >
           Acesse sua conta para otimizar seu currículo e se candidatar às vagas.
         </Typography>
-        <Box
-          component="form"
-          sx={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-          }}
-          color="transparent"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            openLoadingModal();
-            await login(loginForm.email, loginForm.password);
-            closeModal();
-          }}
-        >
-          <TextField
-            label="E-mail"
-            type="email"
-            variant="outlined"
-            fullWidth
-            required
-            autoComplete="email"
-            value={loginForm.email}
-            onChange={(e) => {
-              e.preventDefault();
-              setLoginForm((prev) => ({ ...prev, email: e.target.value }));
-            }}
-          />
-          <TextField
-            label="Senha"
-            type="password"
-            variant="outlined"
-            fullWidth
-            required
-            autoComplete="current-password"
-            value={loginForm.password}
-            onChange={(e) => {
-              e.preventDefault();
-              setLoginForm((prev) => ({ ...prev, password: e.target.value }));
-            }}
-          />
-          <StyledButton
-            variant="contained"
-            type="submit"
-            color="primary"
-            disabled={loginForm.email === "" || loginForm.password === ""}
-          >
-            Entrar
-          </StyledButton>
-        </Box>
+        <Form
+          fields={loginFields}
+          formValues={loginForm.formValues}
+          canSubmit={loginForm.canSubmit}
+          handleChange={loginForm.handleChange}
+          handleSubmit={loginForm.handleSubmit}
+          formError={loginForm.formError}
+          submitLabel="Entrar"
+        />
+
         <Typography
           variant="body2"
           align="center"
@@ -209,72 +259,15 @@ export default function LoginPage() {
         >
           Cadastre-se para otimizar seu currículo e se candidatar às vagas.
         </Typography>
-        <Box
-          component="form"
-          sx={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-          }}
-          color="transparent"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            openLoadingModal();
-            try {
-              const response = await register(registerForm.email, registerForm.password, registerForm.confirmPassword);
-              console.log('REGISTER RESPONSE PAGE: ', response);
-              closeModal();
-            } catch (error) {
-              console.error('REGISTER ERROR PAGE: ', error);
-              closeModal();
-              openErrorModal('Erro ao cadastrar. Verifique os dados e tente novamente.', 'Erro ao cadastrar');
-            }
-          }}
-        >
-          <TextField
-            label="E-mail"
-            type="email"
-            variant="outlined"
-            fullWidth
-            required
-            autoComplete="email"
-            value={registerForm.email}
-            onChange={(e) => {
-              e.preventDefault();
-              setRegisterForm((prev) => ({ ...prev, email: e.target.value }));
-            }}
-          />
-          <TextField
-            label="Senha"
-            type="password"
-            variant="outlined"
-            fullWidth
-            required
-            autoComplete="new-password"
-            value={registerForm.password}
-            onChange={(e) => {
-              e.preventDefault();
-              setRegisterForm((prev) => ({ ...prev, password: e.target.value }));
-            }}
-          />
-          <TextField
-            label="Confirmar Senha"
-            type="password"
-            variant="outlined"
-            fullWidth
-            required
-            autoComplete="new-password"
-            value={registerForm.confirmPassword}
-            onChange={(e) => {
-              e.preventDefault();
-              setRegisterForm((prev) => ({ ...prev, confirmPassword: e.target.value }));
-            }}
-          />
-          <StyledButton variant="contained" type="submit" color="primary" disabled={registerForm.email === "" || registerForm.password === "" || registerForm.confirmPassword === ""}>
-            Cadastrar
-          </StyledButton>
-        </Box>
+        <Form
+          fields={registerFields}
+          formValues={registerForm.formValues}
+          canSubmit={registerForm.canSubmit}
+          handleChange={registerForm.handleChange}
+          handleSubmit={registerForm.handleSubmit}
+          formError={registerForm.formError}
+          submitLabel="Cadastrar"
+        />
       </Card>
     </Box>
   );

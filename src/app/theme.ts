@@ -15,7 +15,7 @@ export default createTheme({
     palette: {
         mode: 'dark',
         primary: {
-            main: '#9968E4',
+            main: '#9fc724ff',
             contrastText: '#fff',
         },
         secondary: {
@@ -24,7 +24,7 @@ export default createTheme({
         },
     },
     shape: {
-        borderRadius: 8
+        borderRadius: 8,
     },
     cssVariables: true
 });

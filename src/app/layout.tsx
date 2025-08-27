@@ -44,7 +44,6 @@ export default function RootLayout({
                     backgroundRepeat: 'no-repeat',
                   }}
                 >
-                  <Sidebar />
                   {children}
                 </Box>
                 <GenericModal />

@@ -24,6 +24,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import DescriptionIcon from '@mui/icons-material/Description';
 import { alpha } from "@mui/material/styles";
 import React from "react";
+import Image from "next/image";
 
 const sidebarWidth = 240;
 
@@ -169,10 +170,12 @@ const Sidebar = () => {
       <CssBaseline />
       <AppBar position="fixed" color="transparent" open={open}>
         <StyledToolbar>
-          <DescriptionIcon sx={{ color: 'primary.main', marginRight: 1 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            Optimize CV
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Image src="/logo_white.png" alt="Logo" width={25} height={25} />
+            <Typography variant="h6" component="div" sx={{ flexGrow: 1, fontWeight: 500, fontSize: 16 }}>
+              resume AI
+            </Typography>
+          </Box>
         </StyledToolbar>
       </AppBar>
       <StyledDrawer variant="permanent" open={open}>

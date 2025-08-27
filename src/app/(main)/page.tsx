@@ -3,7 +3,7 @@
 import { Box, Typography, styled, alpha } from "@mui/material";
 
 import ButtonMUI from "@mui/material/Button";
-import theme from "./theme";
+import theme from "../theme";
 
 const StyledButton = styled(ButtonMUI)(({ theme }) => ({
   width: "30%",

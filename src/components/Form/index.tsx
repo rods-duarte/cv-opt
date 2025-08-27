@@ -39,6 +39,15 @@ export default function Form<T extends FormState>({
       value={formValues[field.id] || ""}
       onChange={handleChange}
       error={formError?.fieldId === field.id}
+      slotProps={{ inputLabel: { shrink: true } }}
+      sx={{
+        height: "52px",
+        borderRadius: "999em",
+        "& .MuiOutlinedInput-root, & .MuiOutlinedInput-input": {
+          height: "52px",
+          borderRadius: "999em",
+        },
+      }}
     />
   ));
 
@@ -47,6 +56,7 @@ export default function Form<T extends FormState>({
       component="form"
       sx={{
         width: "100%",
+        maxWidth: "320px",
         display: "flex",
         flexDirection: "column",
         gap: 2,
@@ -55,26 +65,23 @@ export default function Form<T extends FormState>({
       onSubmit={handleSubmit}
     >
       {formFieldComponents}
-      {/* space for form validation error messages */}
 
-      <Typography
-        variant="body2"
-        color="error"
-        sx={{ minHeight: "1.5em" }}
-        minHeight={10}
-        maxHeight={10}
-      >
-        {formError?.message}
-      </Typography>
+      <Box>
+        <StyledButton
+          variant="contained"
+          type="submit"
+          color="primary"
+          disabled={disabled || !canSubmit}
+          sx={{ textTransform: "none" }}
+        >
+          {submitLabel}
+        </StyledButton>
 
-      <StyledButton
-        variant="contained"
-        type="submit"
-        color="primary"
-        disabled={disabled || !canSubmit}
-      >
-        {submitLabel}
-      </StyledButton>
+        <Typography variant="body2" color="error" sx={{ minHeight: "1.5em" }}>
+          {formError?.message}
+        </Typography>
+      </Box>
+
       {extraContent}
     </Box>
   );

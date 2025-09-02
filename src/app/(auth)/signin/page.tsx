@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
 import useForm, { FormField } from "@/hooks/useForm";
+import { useEffect } from "react";
 
 interface LoginForm {
   email: string;
@@ -24,7 +25,7 @@ const StyledButton = styled(Button)(({ theme }) => ({
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const { openErrorModal, openLoadingModal, closeModal } = useModal();
+  const { openLoadingModal, closeModal } = useModal();
 
   const loginFields: FormField<LoginForm>[] = [
     {
@@ -54,20 +55,14 @@ export default function LoginPage() {
         openLoadingModal();
         const response = await login(formValues.email, formValues.password);
         console.log("LOGIN RESPONSE PAGE: ", response);
-        if (!response) {
-          openErrorModal(
-            "Credenciais inválidas. Verifique seu e-mail e senha.",
-            "Erro ao entrar"
-          );
-        } else {
-          closeModal();
-        }
-      } catch (error) {
+        
+      } catch (error: any) {
         console.error("LOGIN ERROR PAGE: ", error);
-        openErrorModal(
-          "Erro ao entrar. Tente novamente mais tarde.",
-          "Erro ao entrar"
-        );
+        if (error?.status === 401) {
+          throw new Error("Email ou senha inválidos.");
+        }
+      } finally {
+        closeModal();
       }
     },
   });

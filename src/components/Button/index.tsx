@@ -1,9 +1,10 @@
-import ButtonMUI from "@mui/material/Button";
+import { ButtonProps } from "@mui/material/Button";
+import { StyledButton } from "./style";
 
-export default function Button() {
+export default function Button(props: ButtonProps) {
     return (
-        <ButtonMUI variant="contained" color="primary">
-            Click Me
-        </ButtonMUI>
+        <StyledButton {...props} >
+            {props.children}
+        </StyledButton>
     )
 }

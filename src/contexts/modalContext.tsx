@@ -12,10 +12,12 @@ import {
 
 interface IModalContext {
   isOpen: boolean;
+  canClose: boolean;
   openModal: (content: ReactNode) => void;
   closeModal: () => void;
   openLoadingModal: () => void;
   openErrorModal: (error: string, title?: string) => void;
+  handleCloseModal: (event: any, reason: string) => void;
   content: ReactNode | null;
 }
 
@@ -27,6 +29,7 @@ const ModalContext = createContext<IModalContext | null>(null);
 
 export const ModalProvider = ({ children }: Props) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [canClose, setCanClose] = useState<boolean>(true);
   const [content, setContent] = useState<ReactNode | null>(null);
 
   const openModal = useCallback((content: ReactNode) => {
@@ -38,6 +41,13 @@ export const ModalProvider = ({ children }: Props) => {
     setIsOpen(false);
     setContent(null);
   }, []);
+
+  const handleCloseModal = useCallback((event: any, reason: string) => {
+    if (reason === "backdropClick" && !canClose) {
+      return;
+    }
+    closeModal();
+  }, [canClose, closeModal]);
 
   const openLoadingModal = useCallback(() => {
     const loadingContent = (
@@ -59,10 +69,11 @@ export const ModalProvider = ({ children }: Props) => {
     );
 
     setIsOpen(true);
+    setCanClose(false);
     setContent(loadingContent);
   }, []);
 
-  const openErrorModal = useCallback((error: string, title: string = 'Error', ) => {
+  const openErrorModal = useCallback((error: string, title: string = 'Error') => {
     const errorContent = (
       <Box
         sx={{
@@ -81,6 +92,7 @@ export const ModalProvider = ({ children }: Props) => {
       </Box>
     )
     setIsOpen(true);
+    setCanClose(true);
     setContent(errorContent);
   }, []);
 
@@ -88,12 +100,14 @@ export const ModalProvider = ({ children }: Props) => {
     () => ({
       isOpen,
       openModal,
+      canClose,
+      handleCloseModal,
       closeModal,
       openLoadingModal,
       openErrorModal,
       content,
     }),
-    [isOpen, openModal, closeModal, openLoadingModal, content]
+    [isOpen, openModal, closeModal, canClose, openLoadingModal, content]
   );
 
   return (

@@ -21,8 +21,10 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
-            window.location.href = '/login';
+        const loginEndpoint = apiConfig.endpoints.auth + '/token';
+        if (error.response?.status === 401 && error.config?.url !== loginEndpoint) {
+            console.error('Unauthorized! Redirecting to login.');
+            window.location.href = '/signin';
         }
 
         return Promise.reject(error);

@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+interface DataGridConfig<T> {
+  initialPage?: number;
+  initialPageSize?: number;
+  initialData: T[];
+}
+
+export default function useDataGrid<T>({
+  initialPage = 1,
+  initialPageSize = 10,
+  initialData,
+}: DataGridConfig<T>) {
+  const [data, setData] = useState<T[]>(initialData);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(initialPage);
+  const [pageSize, setPageSize] = useState<number>(initialPageSize);
+
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [appliedFilters, setAppliedFilters] = useState<Partial<T>>({});
+  const [pendingFilters, setPendingFilters] = useState<Partial<T>>({});
+
+  const filteredData = useMemo(() => {
+    let result = [...data];
+
+    if (searchTerm) {
+      result = result.filter((item) => {
+        return Object.values(item as object).some((value) =>
+          String(value).toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      });
+    }
+
+    Object.entries(appliedFilters).forEach(([key, value]) => {
+      if (value) {
+        if (Array.isArray(value)) {
+          result = result.filter((item) =>
+            value.includes(item[key as keyof T])
+          );
+        } else {
+          result = result.filter((item) => item[key as keyof T] === value);
+        }
+      }
+    });
+
+    return result;
+  }, [data, searchTerm, appliedFilters]);
+
+  const fetchData = useCallback(
+    async (fetchCallback: (page: number, pageSize: number) => Promise<T[]>) => {
+      setLoading(true);
+      try {
+        const result = await fetchCallback(page, pageSize);
+        setData(result);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [page, pageSize]
+  );
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const applyFilters = useCallback(() => {
+    setAppliedFilters(pendingFilters);
+  }, [pendingFilters]);
+
+  const addFilter = useCallback((key: keyof T, value: any) => {
+    setPendingFilters((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  return {
+    data: filteredData,
+    loading,
+    page,
+    pageSize,
+    fetchData,
+    handlePageChange,
+    searchTerm,
+    setSearchTerm,
+    appliedFilters,
+    pendingFilters,
+    applyFilters,
+    addFilter,
+  };
+}

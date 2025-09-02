@@ -1,20 +1,66 @@
 "use client";
 
+import { useAuth } from "@/contexts/authContext";
 import {
   alpha,
   Box,
   Card,
   CardContent,
+  FormControl,
+  InputAdornment,
+  InputLabel,
+  OutlinedInput,
   styled,
+  TextField,
   Typography,
 } from "@mui/material";
+import DescriptionIcon from "@mui/icons-material/Description";
+import LoopIcon from "@mui/icons-material/Loop";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SearchIcon from "@mui/icons-material/Search";
 
-const resumes = [
+import Counter from "@/components/Counter";
+import DataGrid from "@/components/DataGrid";
+import Button from "@/components/Button";
+import useDataGrid from "@/hooks/useDataGrid";
+import DataGridFilter from "@/components/DataGridFilter";
+import { useState } from "react";
+
+interface Resume {
+  id: number;
+  title: string;
+  company: string;
+  description: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  fileUrl: string;
+  fileName: string;
+}
+
+interface ResumeColumn {
+  key: keyof Resume;
+  label: string;
+}
+
+const columns: ResumeColumn[] = [
+  { key: "id", label: "ID" },
+  { key: "title", label: "Title" },
+  { key: "company", label: "Company" },
+  { key: "description", label: "Description" },
+  { key: "status", label: "Status" },
+  { key: "createdAt", label: "Created At" },
+  { key: "updatedAt", label: "Updated At" },
+  { key: "fileName", label: "File Name" },
+  { key: "fileUrl", label: "File URL" },
+];
+const resumes: Resume[] = [
   {
     id: 1,
     title: "Software Engineer Resume",
     company: "Tech Company",
     description: "A resume tailored for software engineering positions.",
+    status: "ongoing",
     createdAt: "2023-10-01",
     updatedAt: "2023-10-05",
     fileUrl: "https://example.com/resume1.pdf",
@@ -25,6 +71,7 @@ const resumes = [
     title: "Data Scientist Resume",
     company: "Data Corp",
     description: "A resume tailored for data science positions.",
+    status: "ongoing",
     createdAt: "2023-09-15",
     updatedAt: "2023-09-20",
     fileUrl: "https://example.com/resume2.pdf",
@@ -35,6 +82,7 @@ const resumes = [
     title: "Product Manager Resume",
     company: "Product Inc",
     description: "A resume tailored for product management positions.",
+    status: "ongoing",
     createdAt: "2023-08-10",
     updatedAt: "2023-08-15",
     fileUrl: "https://example.com/resume3.pdf",
@@ -42,68 +90,27 @@ const resumes = [
   },
 ];
 
-const StyledCard = styled(Card)(({ theme }) => ({
-  width: "30%",
-  borderRadius: theme.shape.borderRadius,
-  border: "1px solid",
-  backdropFilter: "blur(25px)",
-  boxShadow: theme.shadows[1],
-  backgroundColor: alpha(theme.palette.background.paper, 0.5),
-  borderColor: theme.palette.divider,
-  padding: theme.spacing(1),
-}));
-
-const Resumes = () => {
-  return (
-    <Box sx={{ padding: 2, display: "flex", flexWrap: "wrap", gap: 2 }}>
-      {resumes.map((resume) => (
-        <StyledCard
-          key={resume.id}
-          onClick={() => window.open(resume.fileUrl, "_blank")}
-        >
-          <CardContent>
-            <Typography variant="h6" component="div">
-              {resume.title}
-            </Typography>
-            <Typography color="text.secondary">{resume.company}</Typography>
-            {/* <Typography variant="body2" color="text.secondary">
-              {resume.description}
-            </Typography> */}
-            <Typography variant="caption" color="text.secondary">
-              Created at: {new Date(resume.createdAt).toLocaleDateString()} |
-              Updated at: {new Date(resume.updatedAt).toLocaleDateString()}
-            </Typography>
-          </CardContent>
-        </StyledCard>
-      ))}
-      {/* card "Create new +" */}
-      <StyledCard
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-        }}
-        onClick={() => alert("Create new resume")}
-      >
-        <CardContent>
-          <Typography variant="h6" component="div" color="primary">
-            Create New +
-          </Typography>
-        </CardContent>
-      </StyledCard>
-    </Box>
-  );
-};
-
 export default function Dashboard() {
+  const { user } = useAuth();
+  const {
+    setSearchTerm,
+    data,
+    searchTerm,
+    pendingFilters,
+    appliedFilters,
+    addFilter,
+    applyFilters
+  } = useDataGrid({ initialData: resumes });
+  const [openFilter, setOpenFilter] = useState<boolean>(false);
+
   return (
     <Box
       sx={{
         color: (theme) => theme.palette.text.primary,
         width: "100%",
-        height: "100vh",
+        minHeight: "100vh",
         marginTop: "80px", // Adjust based on your header height
+        marginBottom: 4,
       }}
     >
       <Typography
@@ -114,7 +121,7 @@ export default function Dashboard() {
           paddingBottom: 0,
         }}
       >
-        Welcome to Optimize CV
+        Dashboard
       </Typography>
       <Typography
         variant="body1"
@@ -124,30 +131,124 @@ export default function Dashboard() {
           color: (theme) => theme.palette.text.secondary,
         }}
       >
-        Create better CV with AI.
+        Welcome back, {user?.email || "Guest"}!
       </Typography>
 
-      {/* Secao Meus curriculos */}
-      <Typography
-        variant="h5"
-        component="h2"
+      {/* Secao de contadores */}
+      <Box
         sx={{
-          padding: 2,
-          paddingTop: 4,
+          display: "flex",
+          gap: 2,
+          paddingY: 2,
+          justifyContent: "flex-start",
         }}
       >
-        My Resumes
-      </Typography>
-      {/* List of resume cards will go here. */}
-      {resumes.length > 0 ? (
-        <Resumes />
-      ) : (
-        <Box sx={{ padding: 2 }}>
-          <Typography variant="body1" color="text.secondary">
-            You have no resumes yet. Start creating your first resume!
-          </Typography>
-        </Box>
-      )}
+        <Counter
+          title={"Total Resumes"}
+          count={resumes.length}
+          icon={<DescriptionIcon color="primary" fontSize="medium" />}
+        />
+        <Counter
+          title={"Ongoing Reviews"}
+          count={1}
+          icon={<LoopIcon color="warning" fontSize="medium" />}
+        />
+        <Counter
+          title={"Success Rate"}
+          count="20%"
+          icon={<CheckCircleIcon color="success" fontSize="medium" />}
+        />
+      </Box>
+
+      <Box display={"flex"} alignItems="center" justifyContent="space-between">
+        {/* List of resume cards will go here. */}
+        <FormControl
+          variant="outlined"
+          fullWidth
+          sx={{ maxWidth: "78%", marginY: 2 }}
+        >
+          <InputLabel size="small" htmlFor="search-input">
+            Buscar
+          </InputLabel>
+          <OutlinedInput
+            id="search-input"
+            label="Buscar"
+            endAdornment={
+              <InputAdornment position="end">
+                <SearchIcon />
+              </InputAdornment>
+            }
+            sx={{ borderRadius: "999rem" }}
+            size="small"
+            onChange={(e) => {
+              e.preventDefault();
+              setSearchTerm(e.target.value);
+            }}
+          />
+        </FormControl>
+        {/* Filter button */}
+
+        <Button
+          variant="outlined"
+          size="small"
+          sx={{
+            textTransform: "none",
+            marginLeft: 1,
+            paddingX: 2,
+            position: "relative",
+          }}
+          onClick={() => setOpenFilter(!openFilter)}
+        >
+          Filtros
+          <Box
+            sx={{
+              display: openFilter ? "block" : "none",
+              zIndex: 2,
+              position: "absolute",
+              right: 0,
+              top: "calc(100% + 8px)",
+              minWidth: "500px",
+              minHeight: "100px",
+              padding: 2,
+              borderRadius: 2,
+              border: "1px solid",
+              backdropFilter: "blur(25px)",
+              boxShadow: (theme) => theme.shadows[1],
+              backgroundColor: (theme) =>
+                alpha(theme.palette.background.paper, 0.5),
+              borderColor: (theme) => theme.palette.divider,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <DataGridFilter
+              config={[
+                {
+                  columnKey: "company",
+                  type: "select",
+                  options: data.map((item) => item.company),
+                },
+              ]}
+              pendingFilters={pendingFilters}
+              appliedFilters={appliedFilters}
+              addFilter={addFilter}
+            />
+          </Box>
+        </Button>
+
+        <Button
+          variant="contained"
+          size="small"
+          sx={{ textTransform: "none", marginLeft: 1, paddingX: 2 }}
+          onClick={() => {
+            applyFilters();
+            setOpenFilter(false);
+          }}
+        >
+          Aplicar filtros
+        </Button>
+      </Box>
+
+      <DataGrid data={data} columns={columns} searchTerm={searchTerm} />
     </Box>
   );
 }

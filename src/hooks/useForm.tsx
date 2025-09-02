@@ -86,7 +86,15 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
       if (validationError) return;
 
       if (submitCallback && canSubmit) {
-        await submitCallback(formValues);
+        try {
+          await submitCallback(formValues);
+        } catch (error) {
+          const formError = {
+            fieldId: "form",
+            message: error instanceof Error ? error.message : "An error occurred",
+          }
+          setFormError(formError);
+        }
       }
     },
     [submitCallback, canSubmit]

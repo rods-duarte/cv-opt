@@ -1,7 +1,7 @@
 "use client";
 
 import authService from '@/api/services/authService';
-import { createContext, useContext, ReactNode, useCallback, useState, useMemo } from 'react';
+import { createContext, useContext, ReactNode, useCallback, useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { jwtDecode } from 'jwt-decode';
 import userService from '@/api/services/userService';
@@ -32,6 +32,19 @@ export const AuthProvider = ({children}: Props) => {
     const [ user, setUser ] = useState<User | null>(null);
     const [ loading, setLoading ] = useState<boolean>(false);
 
+    useEffect(() => {
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            try {
+                const payload = jwtDecode<any>(token);
+                setUser({ userId: payload.user_id, email: payload.user_email });
+            } catch (error) {
+                console.error('Invalid token:', error);
+                localStorage.removeItem('access_token');
+            }
+        }
+    }, []);
+
     const login = useCallback(async (email: string, password: string) => {
         try {
             setLoading(true);
@@ -48,7 +61,7 @@ export const AuthProvider = ({children}: Props) => {
             return false;
         } catch (error) {
             console.error('Login failed:', error);
-            return false;
+            throw error;
         } finally {
             setLoading(false);
         }

@@ -9,7 +9,7 @@ export default function MainLayout({
   return (
     <Box sx={{ display: "flex", width: '100%' }}>
       <Sidebar />
-      <main style={{ flexGrow: 1, width: '100%' }}>
+      <main style={{ flexGrow: 1, width: '100%', marginRight: 8 }}>
         {children}
       </main>
     </Box>

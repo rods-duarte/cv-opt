@@ -4,12 +4,20 @@ interface DataGridConfig<T> {
   initialPage?: number;
   initialPageSize?: number;
   initialData: T[];
+  columns: Column<T>[];
+}
+
+interface Column<T> {
+  key: keyof T;
+  label: string;
+  type: "text" | "date";
 }
 
 export default function useDataGrid<T>({
   initialPage = 1,
   initialPageSize = 10,
   initialData,
+  columns
 }: DataGridConfig<T>) {
   const [data, setData] = useState<T[]>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -19,6 +27,15 @@ export default function useDataGrid<T>({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [appliedFilters, setAppliedFilters] = useState<Partial<T>>({});
   const [pendingFilters, setPendingFilters] = useState<Partial<T>>({});
+  
+  useEffect(() => {
+    
+    console.log("🚀 ~ useDataGrid ~ pendingFilters:", pendingFilters)
+  }, [pendingFilters])
+
+  useEffect(() => {
+    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters)
+  }, [appliedFilters])
 
   const filteredData = useMemo(() => {
     let result = [...data];
@@ -31,6 +48,7 @@ export default function useDataGrid<T>({
       });
     }
 
+    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters)
     Object.entries(appliedFilters).forEach(([key, value]) => {
       if (value) {
         if (Array.isArray(value)) {
@@ -66,6 +84,7 @@ export default function useDataGrid<T>({
   }, []);
 
   const applyFilters = useCallback(() => {
+    console.log("Applying filters:", pendingFilters);
     setAppliedFilters(pendingFilters);
   }, [pendingFilters]);
 

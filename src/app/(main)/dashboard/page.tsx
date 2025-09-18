@@ -6,6 +6,7 @@ import {
   Box,
   Card,
   CardContent,
+  Fade,
   FormControl,
   InputAdornment,
   InputLabel,
@@ -41,18 +42,19 @@ interface Resume {
 interface ResumeColumn {
   key: keyof Resume;
   label: string;
+  type: "text" | "date";
 }
 
 const columns: ResumeColumn[] = [
-  { key: "id", label: "ID" },
-  { key: "title", label: "Title" },
-  { key: "company", label: "Company" },
-  { key: "description", label: "Description" },
-  { key: "status", label: "Status" },
-  { key: "createdAt", label: "Created At" },
-  { key: "updatedAt", label: "Updated At" },
-  { key: "fileName", label: "File Name" },
-  { key: "fileUrl", label: "File URL" },
+  { key: "id", label: "ID", type: "text" },
+  { key: "title", label: "Title", type: "text" },
+  { key: "company", label: "Company", type: "text" },
+  { key: "description", label: "Description", type: "text" },
+  { key: "status", label: "Status", type: "text" },
+  { key: "createdAt", label: "Created At", type: "date" },
+  { key: "updatedAt", label: "Updated At", type: "date" },
+  { key: "fileName", label: "File Name", type: "text" },
+  { key: "fileUrl", label: "File URL", type: "text" },
 ];
 const resumes: Resume[] = [
   {
@@ -69,7 +71,7 @@ const resumes: Resume[] = [
   {
     id: 2,
     title: "Data Scientist Resume",
-    company: "Data Corp",
+    company: "Tech Company",
     description: "A resume tailored for data science positions.",
     status: "ongoing",
     createdAt: "2023-09-15",
@@ -99,8 +101,8 @@ export default function Dashboard() {
     pendingFilters,
     appliedFilters,
     addFilter,
-    applyFilters
-  } = useDataGrid({ initialData: resumes });
+    applyFilters,
+  } = useDataGrid({ initialData: resumes, columns });
   const [openFilter, setOpenFilter] = useState<boolean>(false);
 
   return (
@@ -200,39 +202,50 @@ export default function Dashboard() {
           onClick={() => setOpenFilter(!openFilter)}
         >
           Filtros
-          <Box
-            sx={{
-              display: openFilter ? "block" : "none",
-              zIndex: 2,
-              position: "absolute",
-              right: 0,
-              top: "calc(100% + 8px)",
-              minWidth: "500px",
-              minHeight: "100px",
-              padding: 2,
-              borderRadius: 2,
-              border: "1px solid",
-              backdropFilter: "blur(25px)",
-              boxShadow: (theme) => theme.shadows[1],
-              backgroundColor: (theme) =>
-                alpha(theme.palette.background.paper, 0.5),
-              borderColor: (theme) => theme.palette.divider,
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DataGridFilter
-              config={[
-                {
-                  columnKey: "company",
-                  type: "select",
-                  options: data.map((item) => item.company),
-                },
-              ]}
-              pendingFilters={pendingFilters}
-              appliedFilters={appliedFilters}
-              addFilter={addFilter}
-            />
-          </Box>
+          <Fade in={openFilter} timeout={200}>
+            <Box
+              sx={{
+                display: openFilter ? "block" : "none",
+                zIndex: 2,
+                position: "absolute",
+                right: 0,
+                top: "calc(100% + 8px)",
+                minWidth: "500px",
+                minHeight: "100px",
+                padding: 2,
+                borderRadius: 2,
+                border: "1px solid",
+                backdropFilter: "blur(25px)",
+                boxShadow: (theme) => theme.shadows[1],
+                backgroundColor: (theme) =>
+                  alpha(theme.palette.background.paper, 0.5),
+                borderColor: (theme) => theme.palette.divider,
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DataGridFilter
+                config={[
+                  {
+                    columnKey: "company",
+                    type: "select",
+                    options: [...new Set(data.map((item) => item.company))],
+                  },
+                  {
+                    columnKey: "status",
+                    type: "select",
+                    options: [...new Set(data.map((item) => item.status))],
+                  },
+                  {
+                    columnKey: "createdAt",
+                    type: "date",
+                  }
+                ]}
+                pendingFilters={pendingFilters}
+                appliedFilters={appliedFilters}
+                addFilter={addFilter}
+              />
+            </Box>
+          </Fade>
         </Button>
 
         <Button

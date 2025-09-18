@@ -3,10 +3,8 @@ import { Roboto } from "next/font/google";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import { Box, ThemeProvider } from "@mui/material";
 import theme from "./theme";
-
 import { AuthProvider } from "@/contexts/authContext";
 
-import Sidebar from "@/components/Sidebar";
 
 import "./globals.css";
 import { ModalProvider } from "@/contexts/modalContext";
@@ -36,16 +34,17 @@ export default function RootLayout({
           <ThemeProvider theme={theme}>
             <AuthProvider>
               <ModalProvider>
-                <Box
-                  sx={{
-                    display: "flex",
-                    backgroundImage: 'linear-gradient(135deg, rgba(81, 81, 81, 0.5), rgba(0, 0, 0, 0.5))',
-                    backgroundSize: 'cover',
-                    backgroundRepeat: 'no-repeat',
-                  }}
-                >
-                  {children}
-                </Box>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      backgroundImage:
+                        "linear-gradient(135deg, rgba(81, 81, 81, 0.5), rgba(0, 0, 0, 0.5))",
+                      backgroundSize: "cover",
+                      backgroundRepeat: "no-repeat",
+                    }}
+                  >
+                    {children}
+                  </Box>
                 <GenericModal />
               </ModalProvider>
             </AuthProvider>

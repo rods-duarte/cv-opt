@@ -1,177 +1,90 @@
 "use client";
 
-import {
-  Box,
-  CssBaseline,
-  Divider,
-  IconButton,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  styled,
-  useTheme,
-  Typography,
-} from "@mui/material";
-import * as Icons from "@mui/icons-material";
-import MenuIcon from "@mui/icons-material/Menu";
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import Button from "../Button";
-import { AppBar, StyledDrawer, StyledList, StyledToolbar } from "./style";
+import Link from "next/link"; 
 import { useAuth } from "@/contexts/authContext";
-import AccountCircleIcon from "@mui/icons-material/AccountCircle";
+
+import {
+  Bars3Icon,
+  HomeIcon,
+  PlusCircleIcon,
+  ChartPieIcon,
+  UserCircleIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 
 const navigation = [
-  { text: "Home", icon: <Icons.Home /> },
-  { text: "Nova Candidatura", icon: <Icons.AddCircle /> },
-  { text: "Dashboard", icon: <Icons.Dashboard /> },
+  { text: "Home", href: "/", icon: <HomeIcon className="h-7 w-7" /> },
+  { text: "Nova Candidatura", href: "/apply", icon: <PlusCircleIcon className="h-7 w-7" /> },
+  { text: "Dashboard", href: "/dashboard", icon: <ChartPieIcon className="h-7 w-7" /> },
 ];
 
-const SidebarHeader = styled("div")(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: theme.spacing(0, 1),
-  ...theme.mixins.toolbar,
-}));
+interface Props {
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}
 
-const Sidebar = () => {
-  const theme = useTheme();
-  const [open, setOpen] = React.useState(false);
+const Sidebar = ({ open, setOpen }: Props) => {
   const { user } = useAuth();
-  console.log("🚀 ~ Sidebar ~ user:", user)
 
   const handleDrawerToggle = () => {
     setOpen((state) => !state);
   };
 
-  const userSettings = user?.userId ? (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-      <AccountCircleIcon fontSize="large" />
-    </Box>
-  ) : (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-      <Button
-        variant="contained"
-        color="primary"
-        size="small"
-        sx={{ height: 35 }}
-        href="/signin"
-      >
-        <Typography variant="body2" sx={{ textTransform: "none" }}>
-          Log in
-        </Typography>
-      </Button>
-      <Button
-        variant="outlined"
-        color="primary"
-        size="small"
-        sx={{ height: 35 }}
-        href="/signup"
-      >
-        <Typography variant="body2" sx={{ textTransform: "none" }}>
-          Sign up
-        </Typography>
-      </Button>
-    </Box>
-  );
-
   return (
-    <Box
-      sx={{
-        display: "flex",
-        borderRadius: theme.shape.borderRadius,
-        margin: theme.spacing(1),
-      }}
-    >
-      <CssBaseline />
-      <AppBar position="fixed" color="transparent" open={open}>
-        <StyledToolbar>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+    <>
+      <header className={`fixed top-0 z-30 h-16 w-full bg-neutral-900/50 backdrop-blur-lg border-b border-neutral-800 transition-all duration-300 ${open ? "pl-64" : "pl-20"}`}>
+        <div className="flex h-full items-center justify-between px-4">
+          <div className="flex items-center gap-2">
             <Image src="/logo_white.png" alt="Logo" width={25} height={25} />
-            <Typography
-              variant="h6"
-              component="div"
-              sx={{ flexGrow: 1, fontWeight: 500, fontSize: 16 }}
-            >
+            <h1 className="text-md flex-grow font-medium text-white">
               resume AI
-            </Typography>
-          </Box>
-          {userSettings}
-        </StyledToolbar>
-      </AppBar>
-      <StyledDrawer variant="permanent" open={open}>
-        <SidebarHeader>
-          <IconButton onClick={handleDrawerToggle}>
-            {open ? (
-              <MenuIcon />
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {user?.userId ? (
+              <UserCircleIcon className="h-8 w-8 text-neutral-300" />
             ) : (
-              <MenuIcon sx={{ transform: "rotate(180deg)" }} />
+              <>
+                <Link href="/signin" className="px-3 py-1.5 text-sm font-medium text-neutral-200 transition-colors hover:text-white">
+                  Log in
+                </Link>
+                <Link href="/signup" className="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-sky-600">
+                  Sign up
+                </Link>
+              </>
             )}
-          </IconButton>
-        </SidebarHeader>
-        <Divider />
-        <StyledList>
-          {navigation.map(({ text, icon }) => (
-            <ListItem
-              key={text}
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <ListItemButton
-                sx={[
-                  {
-                    minHeight: 48,
-                    px: 0,
-                  },
-                  open
-                    ? {
-                        justifyContent: "initial",
-                      }
-                    : {
-                        justifyContent: "center",
-                      },
-                ]}
-              >
-                <ListItemIcon
-                  sx={[
-                    {
-                      minWidth: 0,
-                      justifyContent: "center",
-                    },
-                    open
-                      ? {
-                          mr: 3,
-                        }
-                      : {
-                          mr: "auto",
-                        },
-                  ]}
-                >
-                  {icon}
-                </ListItemIcon>
-                <ListItemText
-                  primary={text}
-                  sx={[
-                    open
-                      ? {
-                          opacity: 1,
-                        }
-                      : {
-                          opacity: 0,
-                        },
-                  ]}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </StyledList>
-      </StyledDrawer>
-    </Box>
+          </div>
+        </div>
+      </header>
+
+      <aside className={`left-0 top-0 fixed flex-shrink-0 z-40 h-screen bg-neutral-900 text-neutral-300 transition-all duration-300 ${open ? "w-64" : "w-20"}`}>
+        <div className="flex h-16 w-full items-center justify-center border-b border-neutral-800">
+          <button onClick={handleDrawerToggle} className="p-2 rounded-lg transition-colors hover:bg-neutral-800 flex justify-center items-center">
+            <Bars3Icon className="h-6 w-6 text-white" />
+          </button>
+        </div>
+
+        <nav className="mt-4">
+          <ul className="flex flex-col gap-1 pt-2">
+            {navigation.map(({ text, icon, href }) => (
+              <li key={text} className="w-full">
+                <Link href={href} className={`flex gap-4 py-3 rounded-lg transition-colors hover:bg-neutral-800 hover:text-white pl-6`}>
+                  <span className="flex relative">
+                    {icon}
+                    <span className={`whitespace-nowrap transition-opacity absolute left-9 bottom-0 ${open ? "opacity-100" : "w-0 opacity-0"}`}>
+                      {text}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    </>
   );
 };
 

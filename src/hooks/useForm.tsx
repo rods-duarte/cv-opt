@@ -7,11 +7,9 @@ import {
 } from "react";
 
 export interface FormField<T> {
-  id: keyof T ;
+  id: keyof T;
   label: string;
   type: HTMLInputTypeAttribute | undefined;
-  variant: "outlined" | "filled" | "standard";
-  fullWidth: boolean;
   required: boolean;
   autoComplete?: string;
   initialValue?: string;
@@ -43,10 +41,9 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
 
   useEffect(() => {
     const initialValues = fields.reduce((acc, field) => {
-        acc[field.id] = field.initialValue || "";
-        return acc;
+      acc[field.id] = field.initialValue || "";
+      return acc;
     }, {} as Record<keyof T, string>);
-
     setFormValues(initialValues as T);
   }, []);
 
@@ -55,16 +52,17 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
       .filter((field) => field.required)
       .map((field) => field.id);
     return requiredFields.every(
-      (fieldId) => formValues[fieldId] && formValues[fieldId].trim() !== ""
+      (fieldId) => formValues[fieldId] && String(formValues[fieldId]).trim() !== ""
     );
   }, [fields, formValues]);
 
   const handleValidation = useCallback(() => {
     for (const field of fields) {
       if (!field.validations) continue;
-
       for (const validation of field.validations) {
-        if (validation.validationCallback(formValues[field.id] || "", formValues)) {
+        if (
+          !validation.validationCallback(formValues[field.id] || "", formValues)
+        ) {
           return {
             fieldId: String(field.id),
             message: validation.errorMessage,
@@ -72,32 +70,29 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
         }
       }
     }
-
     return null;
   }, [fields, formValues]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-
       const validationError = handleValidation();
       setFormError(validationError);
-
       if (validationError) return;
-
       if (submitCallback && canSubmit) {
         try {
           await submitCallback(formValues);
         } catch (error) {
           const formError = {
             fieldId: "form",
-            message: error instanceof Error ? error.message : "An error occurred",
-          }
+            message:
+              error instanceof Error ? error.message : "Ocorreu um erro",
+          };
           setFormError(formError);
         }
       }
     },
-    [submitCallback, canSubmit]
+    [submitCallback, canSubmit, formValues, handleValidation] 
   );
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

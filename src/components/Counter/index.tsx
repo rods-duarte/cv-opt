@@ -1,5 +1,3 @@
-import { Box, alpha, Typography } from "@mui/material";
-
 interface Props {
   title: string;
   count: number | string;
@@ -8,38 +6,19 @@ interface Props {
 
 export default function Counter({ title, count, icon }: Readonly<Props>) {
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "flex-start",
-        justifyContent: "center",
-        gap: 1,
-        padding: 2,
-        borderRadius: 2,
-        border: "1px solid",
-        backdropFilter: "blur(25px)",
-        boxShadow: (theme) => theme.shadows[1],
-        backgroundColor: (theme) => alpha(theme.palette.background.paper, 0.5),
-        borderColor: (theme) => theme.palette.divider,
-        width: 200,
-        height: 100,
-      }}
+    <div
+      className="
+        flex h-[100px] w-full flex-col justify-center gap-2
+        rounded-lg border border-neutral-800 bg-neutral-900/50
+        p-4 shadow-lg backdrop-blur-[25px]
+      "
     >
-      <Typography variant="body1" color="text.secondary">
-        {title}
-      </Typography>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <span className="text-sm text-neutral-400">{title}</span>
+
+      <div className="flex items-center gap-2">
         {icon}
-        <Typography
-          variant="h4"
-          component="div"
-          fontWeight="bold"
-          fontSize={26}
-        >
-          {count}
-        </Typography>
-      </Box>
-    </Box>
+        <span className="text-[26px] font-bold text-neutral-100">{count}</span>
+      </div>
+    </div>
   );
 }

@@ -7,11 +7,31 @@ interface DataGridConfig<T> {
   columns: Column<T>[];
 }
 
-interface Column<T> {
+export enum ColumnType {
+  TEXT = "text",
+  DATE = "date",
+  CHOICE = "choice",
+}
+
+export interface BaseColumn<T> {
   key: keyof T;
   label: string;
-  type: "text" | "date";
 }
+
+export interface ChoiceColumn<T> extends BaseColumn<T> {
+  options: { value: any, color: string }[];
+  type: ColumnType.CHOICE;
+}
+
+export interface DateColumn<T> extends BaseColumn<T> {
+  type: ColumnType.DATE;
+}
+
+export interface TextColumn<T> extends BaseColumn<T> {
+  type: ColumnType.TEXT;
+}
+
+export type Column<T> = TextColumn<T> | DateColumn<T> | ChoiceColumn<T>;
 
 export default function useDataGrid<T>({
   initialPage = 1,
@@ -89,6 +109,11 @@ export default function useDataGrid<T>({
   }, [pendingFilters]);
 
   const addFilter = useCallback((key: keyof T, value: any) => {
+    
+    if (Array.isArray(value) && value.length === 0) {
+      value = null;
+    }
+    
     setPendingFilters((prev) => ({ ...prev, [key]: value }));
   }, []);
 

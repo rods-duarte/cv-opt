@@ -1,88 +1,93 @@
-import { Box, TextField, Typography } from "@mui/material";
-import { StyledButton } from "./style";
 import { FormError, FormField, FormState } from "@/hooks/useForm";
+
+interface FormConfig {
+  formError: FormError | null;
+  formValues: any;
+  canSubmit: boolean;
+  handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
+}
 
 interface Props<T> {
   fields: FormField<T>[];
-  formError: FormError | null;
+  formConfig: FormConfig;
   submitLabel: string;
   disabled?: boolean;
   extraContent?: React.ReactNode;
-
-  formValues: T;
-  handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
-  canSubmit: boolean;
 }
 
 export default function Form<T extends FormState>({
   fields,
-  formValues,
-  formError,
   submitLabel,
-  handleChange,
-  handleSubmit,
-  canSubmit,
+  formConfig,
   disabled,
   extraContent,
 }: Readonly<Props<T>>) {
-  const formFieldComponents = fields.map((field) => (
-    <TextField
-      key={String(field.id)}
-      name={String(field.id)}
-      label={field.label}
-      type={field.type}
-      variant={field.variant}
-      fullWidth={field.fullWidth}
-      required={field.required}
-      autoComplete={field.autoComplete}
-      value={formValues[field.id] || ""}
-      onChange={handleChange}
-      error={formError?.fieldId === field.id}
-      slotProps={{ inputLabel: { shrink: true } }}
-      sx={{
-        height: "52px",
-        borderRadius: "999em",
-        "& .MuiOutlinedInput-root, & .MuiOutlinedInput-input": {
-          height: "52px",
-          borderRadius: "999em",
-        },
-      }}
-    />
-  ));
+  const { formValues, formError, canSubmit, handleChange, handleSubmit } = formConfig;
+  // Estilos base para os inputs para evitar repetição
+  const inputBaseStyles = `
+    w-full h-14 px-4 rounded-full bg-neutral-800 text-white
+    border transition-colors duration-200
+    focus:outline-none focus:ring-2 focus:ring-sky-500
+  `;
 
   return (
-    <Box
-      component="form"
-      sx={{
-        width: "100%",
-        maxWidth: "320px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 2,
-      }}
-      color="transparent"
+    // O <Box component="form"> vira uma tag <form>
+    <form
+      className="flex w-full max-w-xs flex-col gap-4"
       onSubmit={handleSubmit}
+      noValidate
     >
-      {formFieldComponents}
+      {/* Mapeamento dos campos para um conjunto de <label> e <input> */}
+      {fields.map((field) => (
+        <div key={String(field.id)} className="relative">
+          <label
+            htmlFor={String(field.id)}
+            className="absolute -top-2 left-4 px-1 text-xs text-neutral-200"
+          >
+            {field.label}
+          </label>
+          <input
+            id={String(field.id)}
+            name={String(field.id)}
+            type={field.type}
+            required={field.required}
+            autoComplete={field.autoComplete}
+            placeholder={field.label}
+            value={formValues[field.id] || ""}
+            onChange={handleChange}
+            className={`
+              ${inputBaseStyles}
+              ${ formError?.fieldId === field.id
+                  ? "border-red-500"
+                  : "border-neutral-700 hover:border-neutral-500"
+              }
+            `}
+          />
+        </div>
+      ))}
 
-      <Box>
-        <StyledButton
-          variant="contained"
+      {/* Container para o botão de submit e a mensagem de erro */}
+      <div>
+        <button
           type="submit"
-          color="primary"
           disabled={disabled || !canSubmit}
-          sx={{ textTransform: "none" }}
+          className="
+            w-full rounded-full bg-sky-500 py-3 text-md font-semibold text-white
+            transition-opacity duration-200 hover:opacity-90
+            disabled:cursor-not-allowed disabled:opacity-50
+          "
         >
           {submitLabel}
-        </StyledButton>
+        </button>
 
-        <Typography variant="body2" color="error" sx={{ minHeight: "1.5em" }}>
+        {/* Mensagem de erro do formulário */}
+        <p className="mt-2 min-h-[1.5em] text-center text-sm text-red-500">
           {formError?.message}
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
       {extraContent}
-    </Box>
+    </form>
   );
 }

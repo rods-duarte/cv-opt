@@ -1,31 +1,27 @@
 "use client";
 
 import { useAuth } from "@/contexts/authContext";
+import { useState, Fragment } from "react";
 import {
-  alpha,
-  Box,
-  Card,
-  CardContent,
-  Fade,
-  FormControl,
-  InputAdornment,
-  InputLabel,
-  OutlinedInput,
-  styled,
-  TextField,
-  Typography,
-} from "@mui/material";
-import DescriptionIcon from "@mui/icons-material/Description";
-import LoopIcon from "@mui/icons-material/Loop";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import SearchIcon from "@mui/icons-material/Search";
+  Popover,
+  PopoverButton,
+  PopoverPanel,
+  Transition,
+} from "@headlessui/react";
+
+import {
+  DocumentDuplicateIcon,
+  ArrowPathIcon,
+  CheckCircleIcon,
+  MagnifyingGlassIcon,
+  AdjustmentsHorizontalIcon,
+} from "@heroicons/react/24/outline";
 
 import Counter from "@/components/Counter";
 import DataGrid from "@/components/DataGrid";
 import Button from "@/components/Button";
-import useDataGrid from "@/hooks/useDataGrid";
 import DataGridFilter from "@/components/DataGridFilter";
-import { useState } from "react";
+import useDataGrid, { Column, ColumnType } from "@/hooks/useDataGrid";
 
 interface Resume {
   id: number;
@@ -39,22 +35,25 @@ interface Resume {
   fileName: string;
 }
 
-interface ResumeColumn {
-  key: keyof Resume;
-  label: string;
-  type: "text" | "date";
-}
-
-const columns: ResumeColumn[] = [
-  { key: "id", label: "ID", type: "text" },
-  { key: "title", label: "Title", type: "text" },
-  { key: "company", label: "Company", type: "text" },
-  { key: "description", label: "Description", type: "text" },
-  { key: "status", label: "Status", type: "text" },
-  { key: "createdAt", label: "Created At", type: "date" },
-  { key: "updatedAt", label: "Updated At", type: "date" },
-  { key: "fileName", label: "File Name", type: "text" },
-  { key: "fileUrl", label: "File URL", type: "text" },
+const columns: Column<Resume>[] = [
+  { key: "id", label: "ID", type: ColumnType.TEXT },
+  { key: "title", label: "Title", type: ColumnType.TEXT },
+  { key: "company", label: "Company", type: ColumnType.TEXT },
+  { key: "description", label: "Description", type: ColumnType.TEXT },
+  {
+    key: "status",
+    label: "Status",
+    type: ColumnType.CHOICE,
+    options: [
+      { value: "ongoing", color: "yellow" },
+      { value: "completed", color: "green" },
+      { value: "failed", color: "red" },
+    ],
+  },
+  { key: "createdAt", label: "Created At", type: ColumnType.DATE },
+  { key: "updatedAt", label: "Updated At", type: ColumnType.DATE },
+  { key: "fileName", label: "File Name", type: ColumnType.TEXT },
+  { key: "fileUrl", label: "File URL", type: ColumnType.TEXT },
 ];
 const resumes: Resume[] = [
   {
@@ -73,7 +72,7 @@ const resumes: Resume[] = [
     title: "Data Scientist Resume",
     company: "Tech Company",
     description: "A resume tailored for data science positions.",
-    status: "ongoing",
+    status: "completed",
     createdAt: "2023-09-15",
     updatedAt: "2023-09-20",
     fileUrl: "https://example.com/resume2.pdf",
@@ -84,7 +83,7 @@ const resumes: Resume[] = [
     title: "Product Manager Resume",
     company: "Product Inc",
     description: "A resume tailored for product management positions.",
-    status: "ongoing",
+    status: "failed",
     createdAt: "2023-08-10",
     updatedAt: "2023-08-15",
     fileUrl: "https://example.com/resume3.pdf",
@@ -103,165 +102,112 @@ export default function Dashboard() {
     addFilter,
     applyFilters,
   } = useDataGrid({ initialData: resumes, columns });
-  const [openFilter, setOpenFilter] = useState<boolean>(false);
 
   return (
-    <Box
-      sx={{
-        color: (theme) => theme.palette.text.primary,
-        width: "100%",
-        minHeight: "100vh",
-        marginTop: "80px", // Adjust based on your header height
-        marginBottom: 4,
-      }}
-    >
-      <Typography
-        variant="h4"
-        component="h1"
-        sx={{
-          padding: 2,
-          paddingBottom: 0,
-        }}
-      >
-        Dashboard
-      </Typography>
-      <Typography
-        variant="body1"
-        sx={{
-          padding: 2,
-          paddingTop: 0,
-          color: (theme) => theme.palette.text.secondary,
-        }}
-      >
-        Welcome back, {user?.email || "Guest"}!
-      </Typography>
+    <main className="w-full px-4 pt-20 pb-8 text-white">
+      <div>
+        <h1 className="text-3xl font-semibold text-neutral-100">Dashboard</h1>
+        <p className="mt-1 text-neutral-400">
+          Bem-vindo de volta, {user?.email || "Visitante"}!
+        </p>
+      </div>
 
-      {/* Secao de contadores */}
-      <Box
-        sx={{
-          display: "flex",
-          gap: 2,
-          paddingY: 2,
-          justifyContent: "flex-start",
-        }}
-      >
+      {/* Seção de Contadores */}
+      <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Counter
-          title={"Total Resumes"}
+          title={"Total de Currículos"}
           count={resumes.length}
-          icon={<DescriptionIcon color="primary" fontSize="medium" />}
+          icon={<DocumentDuplicateIcon className="h-6 w-6 text-sky-400" />}
         />
         <Counter
-          title={"Ongoing Reviews"}
+          title={"Análises em Andamento"}
           count={1}
-          icon={<LoopIcon color="warning" fontSize="medium" />}
+          icon={<ArrowPathIcon className="h-6 w-6 text-yellow-400" />}
         />
         <Counter
-          title={"Success Rate"}
+          title={"Taxa de Sucesso"}
           count="20%"
-          icon={<CheckCircleIcon color="success" fontSize="medium" />}
+          icon={<CheckCircleIcon className="h-6 w-6 text-green-400" />}
         />
-      </Box>
+      </section>
 
-      <Box display={"flex"} alignItems="center" justifyContent="space-between">
-        {/* List of resume cards will go here. */}
-        <FormControl
-          variant="outlined"
-          fullWidth
-          sx={{ maxWidth: "78%", marginY: 2 }}
-        >
-          <InputLabel size="small" htmlFor="search-input">
-            Buscar
-          </InputLabel>
-          <OutlinedInput
+      {/* Barra de Ferramentas: Busca e Filtros */}
+      <section className="mt-6 flex flex-col items-center justify-between gap-4 md:flex-row">
+        {/* Campo de Busca */}
+        <div className="relative w-full">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+            <MagnifyingGlassIcon className="h-5 w-5 text-neutral-400" />
+          </div>
+          <input
             id="search-input"
-            label="Buscar"
-            endAdornment={
-              <InputAdornment position="end">
-                <SearchIcon />
-              </InputAdornment>
-            }
-            sx={{ borderRadius: "999rem" }}
-            size="small"
-            onChange={(e) => {
-              e.preventDefault();
-              setSearchTerm(e.target.value);
-            }}
+            type="search"
+            placeholder="Buscar por título, empresa..."
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="block w-full rounded-full border border-neutral-700 bg-neutral-800 p-2.5 pl-10 text-white placeholder-neutral-500 focus:border-sky-500 focus:ring-sky-500"
           />
-        </FormControl>
-        {/* Filter button */}
+        </div>
 
-        <Button
-          variant="outlined"
-          size="small"
-          sx={{
-            textTransform: "none",
-            marginLeft: 1,
-            paddingX: 2,
-            position: "relative",
-          }}
-          onClick={() => setOpenFilter(!openFilter)}
-        >
-          Filtros
-          <Fade in={openFilter} timeout={200}>
-            <Box
-              sx={{
-                display: openFilter ? "block" : "none",
-                zIndex: 2,
-                position: "absolute",
-                right: 0,
-                top: "calc(100% + 8px)",
-                minWidth: "500px",
-                minHeight: "100px",
-                padding: 2,
-                borderRadius: 2,
-                border: "1px solid",
-                backdropFilter: "blur(25px)",
-                boxShadow: (theme) => theme.shadows[1],
-                backgroundColor: (theme) =>
-                  alpha(theme.palette.background.paper, 0.5),
-                borderColor: (theme) => theme.palette.divider,
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <DataGridFilter
-                config={[
-                  {
-                    columnKey: "company",
-                    type: "select",
-                    options: [...new Set(data.map((item) => item.company))],
-                  },
-                  {
-                    columnKey: "status",
-                    type: "select",
-                    options: [...new Set(data.map((item) => item.status))],
-                  },
-                  {
-                    columnKey: "createdAt",
-                    type: "date",
-                  }
-                ]}
-                pendingFilters={pendingFilters}
-                appliedFilters={appliedFilters}
-                addFilter={addFilter}
-              />
-            </Box>
-          </Fade>
-        </Button>
+        {/* Botões de Filtro */}
+        <div className="flex items-center gap-2">
+          <Popover className="relative">
+            {({ open }) => (
+              <>
+                <PopoverButton as={Fragment}>
+                  <Button>
+                    <AdjustmentsHorizontalIcon className="mr-2 h-5 w-5" />
+                    Filtros
+                  </Button>
+                </PopoverButton>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-200"
+                  enterFrom="opacity-0 translate-y-1"
+                  enterTo="opacity-100 translate-y-0"
+                  leave="transition ease-in duration-150"
+                  leaveFrom="opacity-100 translate-y-0"
+                  leaveTo="opacity-0 translate-y-1"
+                >
+                  <PopoverPanel className="absolute right-0 z-10 mt-2 w-screen max-w-sm transform px-4 sm:px-0">
+                    <div className="overflow-hidden rounded-lg border border-neutral-700 shadow-lg ring-1 ring-black ring-opacity-5">
+                      <div className="relative bg-neutral-800/80 p-4 backdrop-blur-lg">
+                        <DataGridFilter
+                          config={[
+                            {
+                              columnKey: "company",
+                              type: "select",
+                              options: [
+                                ...new Set(resumes.map((item) => item.company)),
+                              ],
+                            },
+                            {
+                              columnKey: "status",
+                              type: "select",
+                              options: [
+                                ...new Set(resumes.map((item) => item.status)),
+                              ],
+                            },
+                            { columnKey: "createdAt", type: "date" },
+                          ]}
+                          pendingFilters={pendingFilters}
+                          appliedFilters={appliedFilters}
+                          addFilter={addFilter}
+                        />
+                      </div>
+                    </div>
+                  </PopoverPanel>
+                </Transition>
+              </>
+            )}
+          </Popover>
 
-        <Button
-          variant="contained"
-          size="small"
-          sx={{ textTransform: "none", marginLeft: 1, paddingX: 2 }}
-          onClick={() => {
-            applyFilters();
-            setOpenFilter(false);
-          }}
-        >
-          Aplicar filtros
-        </Button>
-      </Box>
+          <Button onClick={applyFilters} className="whitespace-nowrap">Aplicar Filtros</Button>
+        </div>
+      </section>
 
-      <DataGrid data={data} columns={columns} searchTerm={searchTerm} />
-    </Box>
+      {/* Tabela de Dados */}
+      <section className="mt-4">
+        <DataGrid data={data} columns={columns} searchTerm={searchTerm} />
+      </section>
+    </main>
   );
 }

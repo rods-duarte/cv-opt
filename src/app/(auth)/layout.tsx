@@ -1,6 +1,3 @@
-"use client";
-
-import { Box, Card } from "@mui/material";
 import Image from "next/image";
 
 export default function AuthLayout({
@@ -9,42 +6,17 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Box
-      sx={{
-        padding: 0,
-        width: "100%",
-        height: "100vh",
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 2,
-        marginRight: 1,
-        justifyContent: "center",
-      }}
-    >
-      <Card
-        sx={{
-          padding: 4,
-          minWidth: 350,
-          maxWidth: 600,
-          width: "calc(50% - 4px)",
-          height: "calc(100% - 30px)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          overflow: "hidden",
-          zIndex: 1,
-          background: "#0000",
-          boxShadow: 0,
-        }}
-      >
-        {children}
-      </Card>
-
-      
-      <Box sx={{ position: 'absolute', left: 20, top: 20 }}>
+    // Container principal que ocupa a tela inteira e centraliza o conteúdo
+    <main className="relative flex h-screen w-full items-center justify-center bg-neutral-950 p-4 text-white">
+      {/* Logo posicionada no canto superior esquerdo */}
+      <div className="absolute left-5 top-5 z-10">
         <Image src="/logo_white.png" alt="Logo" width={25} height={25} />
-      </Box>
-    </Box>
+      </div>
+
+      {/* Container para o conteúdo do formulário (o "Card") */}
+      <div className="flex w-full max-w-md flex-col items-center justify-center">
+        {children}
+      </div>
+    </main>
   );
 }

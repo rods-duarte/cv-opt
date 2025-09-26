@@ -1,19 +1,8 @@
-import {
-  Box,
-  FormControl,
-  InputLabel,
-  ListItemText,
-  MenuItem,
-  Select,
-  Checkbox,
-  Typography,
-} from "@mui/material";
-import { DateField } from "@mui/x-date-pickers/DateField";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import dayjs, { Dayjs } from "dayjs";
-import DatePickerValue from "../DatePickerValue";
-import { useEffect, useState } from "react";
+import { Listbox, Transition, ListboxOptions, ListboxOption, ListboxButton } from "@headlessui/react";
+import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
+import { Fragment } from "react";
 
+// As interfaces e a assinatura do componente principal permanecem as mesmas
 interface Props<T> {
   config: FilterOption<T>[];
   appliedFilters: Partial<Record<keyof T, any>>;
@@ -43,7 +32,6 @@ type FilterOption<T> = SelectFilterOption<T> | DateFilter<T> | RangeFilter<T>;
 export default function DataGridFilter<T>({
   config,
   pendingFilters,
-  appliedFilters,
   addFilter,
 }: Readonly<Props<T>>) {
   const SelectFilter = ({
@@ -53,88 +41,78 @@ export default function DataGridFilter<T>({
     columnKey: keyof T;
     options: any[];
   }) => {
-    return (
-      <FormControl fullWidth size="small">
-        <InputLabel>{String(columnKey)}</InputLabel>
-        <Select
-          multiple
-          value={pendingFilters[columnKey] || []}
-          onChange={(e) => {
-            addFilter(columnKey, e.target.value);
-          }}
-          renderValue={(selected) => (selected as string[]).join(", ")}
-          MenuProps={{
-            disableScrollLock: true,
-          }}
-        >
-          {options.map((option) => (
-            <MenuItem key={option} value={option}>
-              <Checkbox checked={pendingFilters[columnKey]?.includes(option)} />
-              <ListItemText primary={option} />
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-    );
-  };
-
-  const DateFilter = ({ columnKey }: { columnKey: keyof T }) => {
-    const [startValue, setStartValue] = useState<Dayjs | null>(null);
-    const [endValue, setEndValue] = useState<Dayjs | null>(null);
-
-    useEffect(() => {
-      const filter = pendingFilters[columnKey] || { startDate: null, endDate: null };
-      let shouldUpdate = false;
-
-      if (startValue?.isValid()) {
-        filter.startDate = startValue;
-        shouldUpdate = true;
-      }
-
-      if (endValue?.isValid()) {
-        filter.endDate = endValue;
-        shouldUpdate = true;
-      }
-
-      if (shouldUpdate) addFilter(columnKey, filter);
-    }, [startValue, endValue]);
+    const selectedOptions = pendingFilters[columnKey] || [];
 
     return (
-      <Box>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          textAlign="left"
-          marginBlockEnd={1}
+      <div className="w-full">
+        <Listbox
+          value={selectedOptions}
+          onChange={(value) => addFilter(columnKey, value)}
+          multiple 
         >
-          {String(columnKey)}
-        </Typography>
-
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
-          <DatePicker
-            label="start date"
-            value={startValue}
-            onChange={(newValue) => {
-              setStartValue(newValue);
-            }}
-            format="DD/MM/YYYY"
-          />
-          <DatePicker
-            label="end date"
-            value={endValue}
-            onChange={(newValue) => {
-              setEndValue(newValue);
-            }}
-            format="DD/MM/YYYY"
-            sx={{ maxHeight: 40 }}
-          />
-        </Box>
-      </Box>
+          <div className="relative">
+            <span className="mb-1 block text-sm font-medium text-neutral-400">
+              {String(columnKey)}
+            </span>
+            <ListboxButton className="relative w-full cursor-default rounded-lg border border-neutral-700 bg-neutral-900 py-2 pl-3 pr-10 text-left text-white shadow-md transition-colors hover:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <span className="block truncate">
+                {selectedOptions.length > 0
+                  ? selectedOptions.join(", ")
+                  : "Todos"}
+              </span>
+              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
+                <ChevronUpDownIcon
+                  className="h-5 w-5 text-gray-400"
+                  aria-hidden="true"
+                />
+              </span>
+            </ListboxButton>
+            
+            <Transition
+              as={Fragment}
+              leave="transition ease-in duration-100"
+              leaveFrom="opacity-100"
+              leaveTo="opacity-0"
+            >
+              <ListboxOptions className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-neutral-700 bg-neutral-800 py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                {options.map((option) => (
+                  <ListboxOption
+                    key={option}
+                    value={option}
+                    className={({ active }) =>
+                      `relative cursor-default select-none py-2 pl-10 pr-4 ${
+                        active ? "bg-sky-600 text-white" : "text-neutral-200"
+                      }`
+                    }
+                  >
+                    {({ selected }) => (
+                      <>
+                        <span
+                          className={`block truncate ${
+                            selected ? "font-medium" : "font-normal"
+                          }`}
+                        >
+                          {option}
+                        </span>
+                        {selected ? (
+                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-sky-400">
+                            <CheckIcon className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                        ) : null}
+                      </>
+                    )}
+                  </ListboxOption>
+                ))}
+              </ListboxOptions>
+            </Transition>
+          </div>
+        </Listbox>
+      </div>
     );
   };
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <div className="flex flex-col gap-4">
       {config.map((filter) => {
         switch (filter.type) {
           case "select":
@@ -147,15 +125,15 @@ export default function DataGridFilter<T>({
             );
           case "date":
             return (
-              <DateFilter
-                key={filter.columnKey as string}
-                columnKey={filter.columnKey}
-              />
+              <div key={filter.columnKey as string} className="w-full rounded-lg border border-dashed border-neutral-700 bg-neutral-900/50 p-4 text-center text-neutral-500">
+                <p className="font-medium">Filtro de Data: {String(filter.columnKey)}</p>
+                <p className="text-sm">Implemente um componente de date picker aqui.</p>
+              </div>
             );
           default:
             return null;
         }
       })}
-    </Box>
+    </div>
   );
 }

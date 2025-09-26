@@ -1,46 +1,97 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-} from "@mui/material";
+import { Column, ColumnType } from "@/hooks/useDataGrid";
 import DataGridCell from "../DataGridCell";
 
 interface Props<T> {
   data: T[];
-  columns: { key: keyof T; label: string }[];
+  columns: Column<T>[];
   searchTerm: string;
 }
 
-export default function DataGrid<T>({ data, columns, searchTerm }: Readonly<Props<T>>) {
-
+export default function DataGrid<T>({
+  data,
+  columns,
+  searchTerm,
+}: Readonly<Props<T>>) {
+  
   if (data?.length === 0) {
-    return <div>No data available</div>;
+    return (
+      <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-8 text-center text-neutral-400">
+        Nenhum dado disponível
+      </div>
+    );
   }
 
   return (
-    <TableContainer component={Paper}>
-      <Table>
-        <TableHead>
-          <TableRow>
+    <div className="overflow-scroll no-scrollbar rounded-lg border border-neutral-800 shadow-md">
+      <table className="min-w-full divide-y divide-neutral-700">
+        <thead className="bg-neutral-800">
+          <tr>
             {columns.map((col) => (
-              <TableCell key={String(col.key)}>{col.label}</TableCell>
+              <th
+                key={String(col.key)}
+                scope="col"
+                className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-400"
+              >
+                {col.label}
+              </th>
             ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
+          </tr>
+        </thead>
+
+        <tbody className="divide-y divide-neutral-700 bg-neutral-900">
           {data.map((row, rowIndex) => (
-            <TableRow key={rowIndex}>
-              {columns.map((col) => (
-                <DataGridCell key={String(col.key)} value={String(row[col.key])} searchTerm={searchTerm} />
-              ))}
-            </TableRow>
+            <tr
+              key={rowIndex}
+              className="transition-colors hover:bg-neutral-800/50"
+            >
+              {columns.map((col) => {
+                let customStyle = "";
+                const colorsMap: Record<string, string> = {
+                  red: "bg-red-900",
+                  green: "bg-green-900",
+                  blue: "bg-blue-900",
+                  yellow: "bg-yellow-600",
+                  purple: "bg-purple-900",
+                  gray: "bg-gray-900",
+                }
+
+                if (col.type === ColumnType.CHOICE) {
+                  const color = col.options.find((option) => option.value === row[col.key])?.color || "gray";
+                  customStyle = `inline-block flex justify-center items-center text-sm font-medium rounded-full ${colorsMap[color]} px-3 py-1 text-white w-full text-center`;
+                }
+
+                if (col.type === ColumnType.DATE) {
+                  const dateValue = new Date(String(row[col.key]));
+                  const formattedDate = isNaN(dateValue.getTime())
+                    ? "Invalid Date"
+                    : dateValue.toLocaleDateString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "2-digit",
+                      });
+
+                  return (
+                    <DataGridCell
+                      key={String(col.key)}
+                      value={formattedDate}
+                      searchTerm={searchTerm}
+                      className={`${customStyle}`}
+                    />
+                  );
+                }
+                return (
+                  <DataGridCell
+                    key={String(col.key)}
+                    value={String(row[col.key])}
+                    searchTerm={searchTerm}
+                    className={customStyle}
+                  />
+                );
+              })}
+            </tr>
           ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+        </tbody>
+      </table>
+    </div>
   );
 }

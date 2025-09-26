@@ -3,22 +3,13 @@
 import Form from "@/components/Form";
 import { useAuth } from "@/contexts/authContext";
 import useForm, { FormField } from "@/hooks/useForm";
-import { Box,  Typography, Divider, Button, styled } from "@mui/material";
+import Link from "next/link";
 
 interface RegisterForm {
   email: string;
   password: string;
   confirmPassword: string;
 }
-
-const StyledButton = styled(Button)(({ theme }) => ({
-  width: "100%",
-  maxWidth: "320px",
-  height: "52px",
-  marginTop: theme.spacing(2),
-  borderRadius: "999em",
-  textTransform: "none",
-}));
 
 export default function SignupPage() {
   const { register } = useAuth();
@@ -28,8 +19,6 @@ export default function SignupPage() {
       id: "email",
       label: "E-mail",
       type: "email",
-      variant: "outlined",
-      fullWidth: true,
       required: true,
       autoComplete: "email",
     },
@@ -37,8 +26,6 @@ export default function SignupPage() {
       id: "password",
       label: "Senha",
       type: "password",
-      variant: "outlined",
-      fullWidth: true,
       required: true,
       autoComplete: "new-password",
     },
@@ -46,15 +33,13 @@ export default function SignupPage() {
       id: "confirmPassword",
       label: "Confirmar Senha",
       type: "password",
-      variant: "outlined",
-      fullWidth: true,
       required: true,
       autoComplete: "new-password",
       validations: [
         {
           errorMessage: "As senhas não coincidem.",
           validationCallback: (value, formValues) => {
-            return value !== formValues["password"];
+            return value === formValues["password"];
           },
         },
       ],
@@ -77,63 +62,40 @@ export default function SignupPage() {
     },
   });
 
+  const buttonBaseStyles =
+    "flex w-full max-w-xs items-center justify-center rounded-full py-3 text-md font-medium transition-colors duration-200 normal-case";
+
   return (
-    <>
-      <Typography variant="h4" fontWeight="400" align="center">
+    <div className="flex w-full flex-col items-center">
+      <h1 className="text-center text-3xl font-normal text-neutral-100">
         Criar usuário
-      </Typography>
-      <Typography
-        variant="subtitle1"
-        gutterBottom
-        align="center"
-        color="textSecondary"
-        fontSize={16}
-        fontWeight={300}
-        mb={3}
-      >
+      </h1>
+      <p className="mb-6 mt-2 text-center text-base font-light text-neutral-400">
         Cadastre-se para otimizar seu currículo e<br />
         se candidatar às vagas.
-      </Typography>
+      </p>
+
+      {/* Nosso componente Form já refatorado, funcionando perfeitamente */}
       <Form
         fields={registerFields}
-        formValues={registerForm.formValues}
-        canSubmit={registerForm.canSubmit}
-        handleChange={registerForm.handleChange}
-        handleSubmit={registerForm.handleSubmit}
-        formError={registerForm.formError}
+        formConfig={registerForm}
         submitLabel="Continuar"
       />
 
-      <Box
-        sx={{
-          display: "flex",
-          alignContent: "center",
-          gap: 1,
-          width: "100%",
-          maxWidth: "320px",
-        }}
-      >
-        <Divider
-          component="div"
-          sx={{ width: "calc(50% - 20px)", alignSelf: "center" }}
-        />
-        <Typography
-          variant="caption"
-          color="textSecondary"
-          align="center"
-          sx={{ userSelect: "none" }}
-        >
-          ou
-        </Typography>
-        <Divider
-          component="div"
-          sx={{ width: "calc(50% - 20px)", alignSelf: "center" }}
-        />
-      </Box>
+      {/* Divisor "ou" */}
+      <div className="my-6 flex w-full max-w-xs items-center gap-2">
+        <div className="h-px flex-grow bg-neutral-700"></div>
+        <span className="select-none text-xs text-neutral-500">ou</span>
+        <div className="h-px flex-grow bg-neutral-700"></div>
+      </div>
 
-      <StyledButton variant="outlined" href="/signin" color="primary">
+      {/* Link para a página de login */}
+      <Link
+        href="/signin"
+        className={`${buttonBaseStyles} mt-0 border border-neutral-600 bg-transparent text-white hover:bg-neutral-800`}
+      >
         Já tenho uma conta
-      </StyledButton>
-    </>
+      </Link>
+    </div>
   );
 }

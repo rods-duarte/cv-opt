@@ -1,98 +1,33 @@
 "use client";
 
-import { Box, Typography, styled, alpha } from "@mui/material";
-
-import ButtonMUI from "@mui/material/Button";
-import theme from "../theme";
-
-const StyledButton = styled(ButtonMUI)(({ theme }) => ({
-  width: "30%",
-  height: "50px",
-  marginTop: theme.spacing(3),
-  borderRadius: theme.shape.borderRadius,
-  backdropFilter: "blur(25px)",
-  border: "1px solid",
-  borderColor: theme.palette.divider,
-  boxShadow: theme.shadows[1],
-  backgroundColor: alpha(theme.palette.primary.main, 0.7),
-}));
-
 export default function Home() {
   return (
-    <Box sx={{
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-    }}>
-      {/* // section 1 */}
-      <Box
-        sx={{
-          padding: 4,
-          width: "100%",
-          height: "calc(100vh - 64px)",
-          marginTop: "80px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "flex-start",
-        }}
-      >
-        <Typography variant="h3" fontWeight="bold" align="center" width="80%">
+    <div className="flex flex-col items-center justify-center w-full">
+      {/* section 1 */}
+      <section className="flex flex-col items-center justify-start w-full pt-20 pb-8 h-[calc(100vh-64px)] mt-20">
+        <h1 className="text-4xl font-bold text-center w-4/5">
           Otimize seu currículo para a
-        </Typography>
-        <Typography
-          variant="h3"
-          fontWeight="bold"
-          align="center"
-          width="80%"
-          color="primary"
-        >
+        </h1>
+        <h1 className="text-4xl font-bold text-center w-4/5 text-primary-600">
           próxima vaga
-        </Typography>
-        <Typography
-          variant="subtitle1"
-          gutterBottom
-          align="center"
-          color="textSecondary"
-          fontSize={20}
-          width="80%"
-          sx={{ marginTop: 2 }}
-        >
+        </h1>
+        <p className="text-lg text-center text-gray-500 w-4/5 mt-2">
           Adapte seu currículo para cada candidatura e aumente suas chances de
           sucesso. Cada vaga é única, seu CV também deveria ser.
-        </Typography>
+        </p>
+        <button className="w-1/3 h-12 mt-12 rounded-lg bg-gradient-to-r from-primary-600 to-primary-400 text-white font-semibold text-lg shadow-lg hover:from-primary-700 hover:to-primary-500 transition-colors duration-200">
+          Criar novo currículo otimizado
+        </button>
+      </section>
 
-        <StyledButton variant="contained" color="primary" sx={{ textTransform: 'none', fontSize: 18, marginTop: theme.spacing(8) }}>
-          Criar novo curriculo otimizado
-        </StyledButton>
-      </Box>
-
-      {/* // section 2 */}
-      <Box
-        sx={{
-          padding: 4,
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Typography variant="h4" fontWeight="bold" width="80%">
-          Suas Candidaturas ativas
-        </Typography>
-        <Typography
-          variant="subtitle1"
-          gutterBottom
-          color="textSecondary"
-          fontSize={20}
-          width="80%"
-        >
+      {/* section 2 */}
+      <section className="flex flex-col items-center justify-center w-full py-8">
+        <h2 className="text-2xl font-bold w-4/5">Suas Candidaturas ativas</h2>
+        <p className="text-lg text-gray-500 w-4/5">
           Acompanhe suas candidaturas e veja como seu currículo se destaca em
           cada uma delas.
-        </Typography>
-      </Box>
-    </Box>
+        </p>
+      </section>
+    </div>
   );
 }

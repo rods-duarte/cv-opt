@@ -1,11 +1,6 @@
-@layer reset, mui;
+@import "tailwindcss";
 
 @layer reset {
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
 
   html,
   body {
@@ -28,7 +23,18 @@
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
     -webkit-box-shadow: 0 0 0px 1000px #0000 inset !important;
+    -webkit-text-fill-color: #fff !important;
     transition: background-color 5000s ease-in-out 0s;
   }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
 
 }

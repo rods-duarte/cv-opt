@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/contexts/authContext";
-import { useState, Fragment } from "react";
+import { Fragment } from "react";
 import {
   Popover,
   PopoverButton,
@@ -20,7 +20,7 @@ import {
 import Counter from "@/components/Counter";
 import DataGrid from "@/components/DataGrid";
 import Button from "@/components/Button";
-import DataGridFilter from "@/components/DataGridFilter";
+import DataGridFilter, { FilterOption } from "@/components/DataGridFilter";
 import useDataGrid, { Column, ColumnType } from "@/hooks/useDataGrid";
 
 interface Resume {
@@ -55,6 +55,7 @@ const columns: Column<Resume>[] = [
   { key: "fileName", label: "File Name", type: ColumnType.TEXT },
   { key: "fileUrl", label: "File URL", type: ColumnType.TEXT },
 ];
+
 const resumes: Resume[] = [
   {
     id: 1,
@@ -91,17 +92,21 @@ const resumes: Resume[] = [
   },
 ];
 
+const filters: FilterOption<Resume>[] = [
+  {
+    columnKey: "company",
+    type: "select",
+  },
+  {
+    columnKey: "status",
+    type: "select",
+  },
+  { columnKey: "createdAt", type: "date" },
+];
+
 export default function Dashboard() {
   const { user } = useAuth();
-  const {
-    setSearchTerm,
-    data,
-    searchTerm,
-    pendingFilters,
-    appliedFilters,
-    addFilter,
-    applyFilters,
-  } = useDataGrid({ initialData: resumes, columns });
+  const grid = useDataGrid({ initialData: resumes, columns, filters });
 
   return (
     <main className="w-full px-4 pt-20 pb-8 text-white">
@@ -131,82 +136,9 @@ export default function Dashboard() {
         />
       </section>
 
-      {/* Barra de Ferramentas: Busca e Filtros */}
-      <section className="mt-6 flex flex-col items-center justify-between gap-4 md:flex-row">
-        {/* Campo de Busca */}
-        <div className="relative w-full">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-            <MagnifyingGlassIcon className="h-5 w-5 text-neutral-400" />
-          </div>
-          <input
-            id="search-input"
-            type="search"
-            placeholder="Buscar por título, empresa..."
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="block w-full rounded-full border border-neutral-700 bg-neutral-800 p-2.5 pl-10 text-white placeholder-neutral-500 focus:border-sky-500 focus:ring-sky-500"
-          />
-        </div>
-
-        {/* Botões de Filtro */}
-        <div className="flex items-center gap-2">
-          <Popover className="relative">
-            {({ open }) => (
-              <>
-                <PopoverButton as={Fragment}>
-                  <Button>
-                    <AdjustmentsHorizontalIcon className="mr-2 h-5 w-5" />
-                    Filtros
-                  </Button>
-                </PopoverButton>
-                <Transition
-                  as={Fragment}
-                  enter="transition ease-out duration-200"
-                  enterFrom="opacity-0 translate-y-1"
-                  enterTo="opacity-100 translate-y-0"
-                  leave="transition ease-in duration-150"
-                  leaveFrom="opacity-100 translate-y-0"
-                  leaveTo="opacity-0 translate-y-1"
-                >
-                  <PopoverPanel className="absolute right-0 z-10 mt-2 w-screen max-w-sm transform px-4 sm:px-0">
-                    <div className="overflow-hidden rounded-lg border border-neutral-700 shadow-lg ring-1 ring-black ring-opacity-5">
-                      <div className="relative bg-neutral-800/80 p-4 backdrop-blur-lg">
-                        <DataGridFilter
-                          config={[
-                            {
-                              columnKey: "company",
-                              type: "select",
-                              options: [
-                                ...new Set(resumes.map((item) => item.company)),
-                              ],
-                            },
-                            {
-                              columnKey: "status",
-                              type: "select",
-                              options: [
-                                ...new Set(resumes.map((item) => item.status)),
-                              ],
-                            },
-                            { columnKey: "createdAt", type: "date" },
-                          ]}
-                          pendingFilters={pendingFilters}
-                          appliedFilters={appliedFilters}
-                          addFilter={addFilter}
-                        />
-                      </div>
-                    </div>
-                  </PopoverPanel>
-                </Transition>
-              </>
-            )}
-          </Popover>
-
-          <Button onClick={applyFilters} className="whitespace-nowrap">Aplicar Filtros</Button>
-        </div>
-      </section>
-
       {/* Tabela de Dados */}
       <section className="mt-4">
-        <DataGrid data={data} columns={columns} searchTerm={searchTerm} />
+        <DataGrid gridService={grid} />
       </section>
     </main>
   );

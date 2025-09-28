@@ -2,12 +2,12 @@ import { Listbox, Transition, ListboxOptions, ListboxOption, ListboxButton } fro
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { Fragment } from "react";
 
-// As interfaces e a assinatura do componente principal permanecem as mesmas
 interface Props<T> {
   config: FilterOption<T>[];
   appliedFilters: Partial<Record<keyof T, any>>;
   pendingFilters: Partial<Record<keyof T, any>>;
   addFilter: (key: keyof T, value: any) => void;
+  data: T[];
 }
 
 interface BaseFilterOption<T> {
@@ -16,7 +16,6 @@ interface BaseFilterOption<T> {
 
 interface SelectFilterOption<T> extends BaseFilterOption<T> {
   type: "select";
-  options: any[];
 }
 
 interface DateFilter<T> extends BaseFilterOption<T> {
@@ -27,12 +26,13 @@ interface RangeFilter<T> extends BaseFilterOption<T> {
   type: "range";
 }
 
-type FilterOption<T> = SelectFilterOption<T> | DateFilter<T> | RangeFilter<T>;
+export type FilterOption<T> = SelectFilterOption<T> | DateFilter<T> | RangeFilter<T>;
 
 export default function DataGridFilter<T>({
   config,
   pendingFilters,
   addFilter,
+  data
 }: Readonly<Props<T>>) {
   const SelectFilter = ({
     columnKey,
@@ -115,14 +115,17 @@ export default function DataGridFilter<T>({
     <div className="flex flex-col gap-4">
       {config.map((filter) => {
         switch (filter.type) {
-          case "select":
+          case "select": {
+            const options = [...new Set(data.map((item) => item[filter.columnKey]))].filter(Boolean) as any[];
+            
             return (
               <SelectFilter
                 key={filter.columnKey as string}
                 columnKey={filter.columnKey}
-                options={filter.options}
+                options={options}
               />
             );
+          }
           case "date":
             return (
               <div key={filter.columnKey as string} className="w-full rounded-lg border border-dashed border-neutral-700 bg-neutral-900/50 p-4 text-center text-neutral-500">

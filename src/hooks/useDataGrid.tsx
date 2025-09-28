@@ -1,10 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FilterOption } from "@/components/DataGridFilter";
+import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 
 interface DataGridConfig<T> {
   initialPage?: number;
   initialPageSize?: number;
   initialData: T[];
   columns: Column<T>[];
+  filters?: FilterOption<T>[];
+}
+
+export interface GridService<T> {
+  data: T[];
+  loading: boolean;
+  page: number;
+  pageSize: number;
+  columns: Column<T>[];
+  filters?: FilterOption<T>[];
+  fetchData: (fetchCallback: (page: number, pageSize: number) => Promise<T[]>) => Promise<void>;
+  handlePageChange: (newPage: number) => void;
+  searchTerm: string;
+  setSearchTerm: Dispatch<SetStateAction<string>>;
+  appliedFilters: Partial<T>;
+  pendingFilters: Partial<T>;
+  applyFilters: () => void;
+  addFilter: (key: keyof T, value: any) => void;
 }
 
 export enum ColumnType {
@@ -37,7 +56,8 @@ export default function useDataGrid<T>({
   initialPage = 1,
   initialPageSize = 10,
   initialData,
-  columns
+  columns,
+  filters
 }: DataGridConfig<T>) {
   const [data, setData] = useState<T[]>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -117,7 +137,7 @@ export default function useDataGrid<T>({
     setPendingFilters((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  return {
+  const gridService = useMemo<GridService<T>>(() => ({
     data: filteredData,
     loading,
     page,
@@ -130,5 +150,22 @@ export default function useDataGrid<T>({
     pendingFilters,
     applyFilters,
     addFilter,
-  };
+    columns,
+    filters,
+  }), [
+    filteredData,
+    loading,
+    page,
+    pageSize,
+    fetchData,
+    handlePageChange,
+    searchTerm,
+    setSearchTerm,
+    appliedFilters,
+    pendingFilters,
+    applyFilters,
+    addFilter,
+  ])
+
+  return gridService;
 }

@@ -1,5 +1,13 @@
 import { FilterOption } from "@/components/DataGridFilter";
-import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import dayjs from "dayjs";
 
 interface DataGridConfig<T> {
   initialPage?: number;
@@ -16,7 +24,9 @@ export interface GridService<T> {
   pageSize: number;
   columns: Column<T>[];
   filters?: FilterOption<T>[];
-  fetchData: (fetchCallback: (page: number, pageSize: number) => Promise<T[]>) => Promise<void>;
+  fetchData: (
+    fetchCallback: (page: number, pageSize: number) => Promise<T[]>
+  ) => Promise<void>;
   handlePageChange: (newPage: number) => void;
   searchTerm: string;
   setSearchTerm: Dispatch<SetStateAction<string>>;
@@ -38,7 +48,7 @@ export interface BaseColumn<T> {
 }
 
 export interface ChoiceColumn<T> extends BaseColumn<T> {
-  options: { value: any, color: string }[];
+  options: { value: any; color: string }[];
   type: ColumnType.CHOICE;
 }
 
@@ -57,7 +67,7 @@ export default function useDataGrid<T>({
   initialPageSize = 10,
   initialData,
   columns,
-  filters
+  filters,
 }: DataGridConfig<T>) {
   const [data, setData] = useState<T[]>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -67,15 +77,14 @@ export default function useDataGrid<T>({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [appliedFilters, setAppliedFilters] = useState<Partial<T>>({});
   const [pendingFilters, setPendingFilters] = useState<Partial<T>>({});
-  
-  useEffect(() => {
-    
-    console.log("🚀 ~ useDataGrid ~ pendingFilters:", pendingFilters)
-  }, [pendingFilters])
 
   useEffect(() => {
-    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters)
-  }, [appliedFilters])
+    console.log("🚀 ~ useDataGrid ~ pendingFilters:", pendingFilters);
+  }, [pendingFilters]);
+
+  useEffect(() => {
+    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters);
+  }, [appliedFilters]);
 
   const filteredData = useMemo(() => {
     let result = [...data];
@@ -88,10 +97,37 @@ export default function useDataGrid<T>({
       });
     }
 
-    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters)
+    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters);
     Object.entries(appliedFilters).forEach(([key, value]) => {
       if (value) {
-        if (Array.isArray(value)) {
+        // Type guard for range filter objects
+        if (
+          typeof value === "object" &&
+          value !== null &&
+          ("from" in value || "to" in value)
+        ) {
+          const { from, to } = value as { from?: Date; to?: Date };
+
+          const fromDate = from ? dayjs(from).startOf("day") : null;
+          console.log("🚀 ~ useDataGrid ~ fromDate:", fromDate)
+          const toDate = to ? dayjs(to).endOf("day") : null;
+          console.log("🚀 ~ useDataGrid ~ toDate:", toDate)
+
+          result = result.filter((item) => {
+            const itemDateValue = item[key as keyof T];
+            console.log("🚀 ~ useDataGrid ~ itemDateValue:", itemDateValue)
+            if (!itemDateValue) return false; 
+
+            const itemDate = dayjs(String(itemDateValue));
+            console.log("🚀 ~ useDataGrid ~ itemDate:", itemDate)
+            if (!itemDate.isValid()) return false; 
+
+            const isAfterFrom = fromDate ? itemDate.isAfter(fromDate)|| itemDate.isSame(fromDate, 'day') : true;
+            const isBeforeTo = toDate ? itemDate.isBefore(toDate)|| itemDate.isSame(toDate, 'day') : true;
+
+            return isAfterFrom && isBeforeTo;
+          });
+        } else if (Array.isArray(value)) {
           result = result.filter((item) =>
             value.includes(item[key as keyof T])
           );
@@ -129,43 +165,45 @@ export default function useDataGrid<T>({
   }, [pendingFilters]);
 
   const addFilter = useCallback((key: keyof T, value: any) => {
-    
     if (Array.isArray(value) && value.length === 0) {
       value = null;
     }
-    
+
     setPendingFilters((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const gridService = useMemo<GridService<T>>(() => ({
-    data: filteredData,
-    loading,
-    page,
-    pageSize,
-    fetchData,
-    handlePageChange,
-    searchTerm,
-    setSearchTerm,
-    appliedFilters,
-    pendingFilters,
-    applyFilters,
-    addFilter,
-    columns,
-    filters,
-  }), [
-    filteredData,
-    loading,
-    page,
-    pageSize,
-    fetchData,
-    handlePageChange,
-    searchTerm,
-    setSearchTerm,
-    appliedFilters,
-    pendingFilters,
-    applyFilters,
-    addFilter,
-  ])
+  const gridService = useMemo<GridService<T>>(
+    () => ({
+      data: filteredData,
+      loading,
+      page,
+      pageSize,
+      fetchData,
+      handlePageChange,
+      searchTerm,
+      setSearchTerm,
+      appliedFilters,
+      pendingFilters,
+      applyFilters,
+      addFilter,
+      columns,
+      filters,
+    }),
+    [
+      filteredData,
+      loading,
+      page,
+      pageSize,
+      fetchData,
+      handlePageChange,
+      searchTerm,
+      setSearchTerm,
+      appliedFilters,
+      pendingFilters,
+      applyFilters,
+      addFilter,
+    ]
+  );
 
   return gridService;
 }

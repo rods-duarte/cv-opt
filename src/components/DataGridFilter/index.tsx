@@ -1,6 +1,7 @@
 import { Listbox, Transition, ListboxOptions, ListboxOption, ListboxButton } from "@headlessui/react";
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { Fragment } from "react";
+import DateRangePicker from "../DateRangePicker";
 
 interface Props<T> {
   config: FilterOption<T>[];
@@ -128,10 +129,9 @@ export default function DataGridFilter<T>({
           }
           case "date":
             return (
-              <div key={filter.columnKey as string} className="w-full rounded-lg border border-dashed border-neutral-700 bg-neutral-900/50 p-4 text-center text-neutral-500">
-                <p className="font-medium">Filtro de Data: {String(filter.columnKey)}</p>
-                <p className="text-sm">Implemente um componente de date picker aqui.</p>
-              </div>
+              <DateRangePicker key={filter.columnKey as string} label={String(filter.columnKey)} onChange={(range) => {
+                addFilter(filter.columnKey, {from: range?.from, to: range?.to});
+              }} />
             );
           default:
             return null;

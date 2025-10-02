@@ -1,26 +1,15 @@
 "use client";
 
 import { useAuth } from "@/contexts/authContext";
-import { Fragment } from "react";
-import {
-  Popover,
-  PopoverButton,
-  PopoverPanel,
-  Transition,
-} from "@headlessui/react";
-
 import {
   DocumentDuplicateIcon,
   ArrowPathIcon,
   CheckCircleIcon,
-  MagnifyingGlassIcon,
-  AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline";
 
 import Counter from "@/components/Counter";
 import DataGrid from "@/components/DataGrid";
-import Button from "@/components/Button";
-import DataGridFilter, { FilterOption } from "@/components/DataGridFilter";
+import { FilterOption } from "@/components/DataGridFilter";
 import useDataGrid, { Column, ColumnType } from "@/hooks/useDataGrid";
 
 interface Resume {
@@ -63,8 +52,8 @@ const resumes: Resume[] = [
     company: "Tech Company",
     description: "A resume tailored for software engineering positions.",
     status: "ongoing",
-    createdAt: "2023-10-01",
-    updatedAt: "2023-10-05",
+    createdAt: "2025-10-01T00:00:00.000Z",
+    updatedAt: "2025-10-05T00:00:00.000Z",
     fileUrl: "https://example.com/resume1.pdf",
     fileName: "resume1.pdf",
   },
@@ -74,8 +63,8 @@ const resumes: Resume[] = [
     company: "Tech Company",
     description: "A resume tailored for data science positions.",
     status: "completed",
-    createdAt: "2023-09-15",
-    updatedAt: "2023-09-20",
+    createdAt: "2025-09-15T00:00:00.000Z",
+    updatedAt: "2025-09-20T00:00:00.000Z",
     fileUrl: "https://example.com/resume2.pdf",
     fileName: "resume2.pdf",
   },
@@ -85,8 +74,8 @@ const resumes: Resume[] = [
     company: "Product Inc",
     description: "A resume tailored for product management positions.",
     status: "failed",
-    createdAt: "2023-08-10",
-    updatedAt: "2023-08-15",
+    createdAt: "2025-08-10",
+    updatedAt: "2025-08-15",
     fileUrl: "https://example.com/resume3.pdf",
     fileName: "resume3.pdf",
   },

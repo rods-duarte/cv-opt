@@ -1,6 +1,7 @@
-import { Popover, PopoverButton, Button, Transition, PopoverPanel } from "@headlessui/react";
-import { MagnifyingGlassIcon, AdjustmentsHorizontalIcon } from "@heroicons/react/24/solid";
 import { Fragment } from "react";
+import { Popover, PopoverButton, Transition, PopoverPanel } from "@headlessui/react";
+import { MagnifyingGlassIcon, AdjustmentsHorizontalIcon } from "@heroicons/react/24/solid";
+import Button from "../Button";
 import DataGridFilter from "../DataGridFilter";
 import { GridService } from "@/hooks/useDataGrid";
 
@@ -59,7 +60,7 @@ export default function DataGridToolbar<T>({
                         leaveTo="opacity-0 translate-y-1"
                       >
                         <PopoverPanel className="absolute right-0 z-10 mt-2 w-screen max-w-sm transform px-4 sm:px-0">
-                          <div className="overflow-hidden rounded-lg border border-neutral-700 shadow-lg ring-1 ring-black ring-opacity-5">
+                          <div className="rounded-lg border border-neutral-700 shadow-lg ring-1 ring-black ring-opacity-5">
                             <div className="relative bg-neutral-800/80 p-4 backdrop-blur-lg">
                               <DataGridFilter
                                 config={filters}

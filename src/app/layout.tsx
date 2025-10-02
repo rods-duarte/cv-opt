@@ -3,7 +3,7 @@ import { Roboto } from "next/font/google";
 import theme from "./theme";
 import { AuthProvider } from "@/contexts/authContext";
 
-
+import "react-day-picker/style.css";
 import "./globals.css";
 import { ModalProvider } from "@/contexts/modalContext";
 import GenericModal from "@/components/GenericModal";

@@ -98,7 +98,7 @@ export default function Dashboard() {
   const grid = useDataGrid({ initialData: resumes, columns, filters });
 
   return (
-    <main className="w-full px-4 pt-20 pb-8 text-white">
+    <main className="w-full px-4 pt-20 pb-30 text-white">
       <div>
         <h1 className="text-3xl font-semibold text-neutral-100">Dashboard</h1>
         <p className="mt-1 text-neutral-400">

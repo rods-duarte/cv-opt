@@ -15,6 +15,12 @@ interface User {
     email: string;
 }
 
+interface TokenPayload {
+    user_id: number;
+    user_email: string;
+    exp: number;
+}
+
 interface IAuthContext {
     login: (email: string, password: string) => Promise<boolean>,
     googleLogin: () => void,
@@ -36,7 +42,13 @@ export const AuthProvider = ({children}: Props) => {
         const token = localStorage.getItem('access_token');
         if (token) {
             try {
-                const payload = jwtDecode<any>(token);
+                const payload = jwtDecode<TokenPayload>(token);
+
+                // if (payload.exp * 1000 < Date.now()) {
+                //     localStorage.removeItem('access_token');
+                //     return;
+                // }
+
                 setUser({ userId: payload.user_id, email: payload.user_email });
             } catch (error) {
                 console.error('Invalid token:', error);

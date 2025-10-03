@@ -4,15 +4,13 @@ import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
 import useForm, { FormField } from "@/hooks/useForm";
-import Link from "next/link"; // Usar Link para navegação
+import Link from "next/link";
 
 interface LoginForm {
   email: string;
   password: string;
 }
 
-// Componente de Ícone do Google (coloque aqui ou importe de outro arquivo)
-// Componente para o ícone do Google
 const GoogleIcon = (props: React.ComponentProps<"svg">) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -84,12 +82,10 @@ export default function LoginPage() {
     },
   });
 
-  // Estilos base para os botões, para evitar repetição
   const buttonBaseStyles =
     "flex w-full max-w-xs items-center justify-center rounded-full py-3 text-md font-medium transition-colors duration-200 normal-case";
 
   return (
-    // Container principal da página
     <div className="flex w-full flex-col items-center">
       <h1 className="text-center text-3xl font-normal text-neutral-100">
         Faça login para continuar
@@ -99,23 +95,18 @@ export default function LoginPage() {
         se candidatar às vagas.
       </p>
 
-      {/* ATENÇÃO: Este componente e o hook useForm precisam ser adaptados 
-        para renderizar inputs estilizados com Tailwind, em vez de Material-UI.
-      */}
       <Form
         fields={loginFields}
         formConfig={loginForm}
         submitLabel="Continuar"
       />
 
-      {/* Divisor "ou" */}
       <div className="my-6 flex w-full max-w-xs items-center gap-2">
         <div className="h-px flex-grow bg-neutral-700"></div>
         <span className="select-none text-xs text-neutral-500">ou</span>
         <div className="h-px flex-grow bg-neutral-700"></div>
       </div>
 
-      {/* Botão de login com Google */}
       <button
         onClick={() => {}}
         className={`${buttonBaseStyles} relative border border-neutral-600 bg-transparent text-white shadow-sm hover:border-neutral-400 hover:bg-neutral-800`}
@@ -124,7 +115,6 @@ export default function LoginPage() {
         Continuar com o Google
       </button>
 
-      {/* Botão para criar nova conta (usando Link do Next.js) */}
       <Link
         href="/signup"
         className={`${buttonBaseStyles} mt-4 border border-neutral-600 bg-transparent text-white hover:bg-neutral-800`}

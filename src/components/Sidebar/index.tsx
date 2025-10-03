@@ -16,7 +16,7 @@ import {
 
 const navigation = [
   { text: "Home", href: "/", icon: <HomeIcon className="h-7 w-7" /> },
-  { text: "Nova Candidatura", href: "/apply", icon: <PlusCircleIcon className="h-7 w-7" /> },
+  { text: "Nova Candidatura", href: "/create", icon: <PlusCircleIcon className="h-7 w-7" /> },
   { text: "Dashboard", href: "/dashboard", icon: <ChartPieIcon className="h-7 w-7" /> },
 ];
 

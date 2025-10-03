@@ -37,5 +37,8 @@
     scrollbar-width: none;
   }
 
+  .glass {
+    @apply bg-neutral-900/50 backdrop-blur-lg border border-neutral-800;
+  }
 
 }

@@ -8,7 +8,7 @@ class AuthService:
         payload = {
             "user_id": user_id,
             "user_email": user_email,
-            "exp": datetime.now(timezone.utc) + timedelta(days=1)  # Token valid for 1 day
+            "exp": datetime.now(timezone.utc) + timedelta(days=30)  # Token valid for 30 days
         }
         token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
         return token

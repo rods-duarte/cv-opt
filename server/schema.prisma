@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
     provider = "prisma-client-py"
 }
@@ -31,34 +28,60 @@ model User {
 }
 
 model Resume {
-    id         Int       @id @default(autoincrement())
-    user_id    Int       @map("user_id")
-    name       String    @db.VarChar(255)
-    content    String    @db.Text
-    url        String?   @db.VarChar(255)
+    id           Int     @id @default(autoincrement())
+    user_id      Int     @map("user_id")
+    job_apply_id Int?    @map("job_apply_id")
+    name         String  @db.VarChar(255)
+    email        String  @db.VarChar(255)
+    phone        String? @db.VarChar(50)
+    summary      String? @db.Text
+    github       String? @db.VarChar(255)
+    location     String?
+
+    // Campos JSON para flexibilidade
+    skills     Json?
+    education  Json?
+    experience Json?
+    projects   Json?
+    courses    Json?
+
     created_at DateTime  @default(now()) @map("created_at")
     updated_at DateTime? @updatedAt @map("updated_at")
 
-    user             User             @relation(fields: [user_id], references: [id])
+    user User @relation(fields: [user_id], references: [id])
+
+    // --- CORREÇÃO FEITA AQUI: O lado oposto da relação ---
     job_applications JobApplication[]
-    ia_interactions  IAInteraction[]
+
+    ia_interactions IAInteraction[]
 
     @@map("resumes")
 }
 
 model JobApplication {
-    id              Int       @id @default(autoincrement())
-    user_id         Int       @map("user_id")
-    company_name    String    @db.VarChar(255)
-    job_title       String    @db.VarChar(255)
-    job_description String?   @db.Text
-    resume_id       Int       @map("resume_id")
-    status          String    @default("sent") @db.VarChar(50)
-    created_at      DateTime  @default(now()) @map("created_at")
-    updated_at      DateTime? @updatedAt @map("updated_at")
+    id           Int     @id @default(autoincrement())
+    user_id      Int     @map("user_id")
+    company_name String  @db.VarChar(255)
+    job_title    String  @db.VarChar(255)
+    description  String? @db.Text
+    resume_id    Int     @map("resume_id")
+    location     String?
 
-    user            User            @relation(fields: [user_id], references: [id])
-    resume          Resume          @relation(fields: [resume_id], references: [id])
+    // Campos JSON
+    employment_type  String? @db.VarChar(50)
+    experience_level String? @db.VarChar(50)
+    required_skills  Json?
+    preferred_skills Json?
+
+    status     String    @default("sent") @db.VarChar(50)
+    created_at DateTime  @default(now()) @map("created_at")
+    updated_at DateTime? @updatedAt @map("updated_at")
+
+    user User @relation(fields: [user_id], references: [id])
+
+    // A relação principal
+    resume Resume @relation(fields: [resume_id], references: [id])
+
     tracking_links  TrackingLink[]
     ia_interactions IAInteraction[]
 

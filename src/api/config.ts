@@ -5,10 +5,11 @@ interface ApiConfig extends AxiosRequestConfig {
 }
 const apiConfig: ApiConfig = {
     baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
-    timeout: 30000,
+    timeout: 180000,
     endpoints: {
         users: '/users',
         auth: '/auth',
+        jobApplications: '/job-applications',
     },
     headers: {
         'Content-Type': 'application/json',

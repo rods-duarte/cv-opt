@@ -18,17 +18,17 @@ apiClient.interceptors.request.use(
         Promise.reject(error);
     })
 
-apiClient.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        const loginEndpoint = apiConfig.endpoints.auth + '/token';
-        if (error.response?.status === 401 && error.config?.url !== loginEndpoint) {
-            console.error('Unauthorized! Redirecting to login.');
-            window.location.href = '/signin';
-        }
+// apiClient.interceptors.response.use(
+//     (response) => response,
+//     (error) => {
+//         const loginEndpoint = apiConfig.endpoints.auth + '/token';
+//         if (error.response?.status === 401 && error.config?.url !== loginEndpoint) {
+//             console.error('Unauthorized! Redirecting to login.');
+//             window.location.href = '/signin';
+//         }
 
-        return Promise.reject(error);
-    })
+//         return Promise.reject(error);
+//     })
 
 
 export default apiClient;

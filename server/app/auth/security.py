@@ -14,6 +14,7 @@ token_schema = OAuth2PasswordBearer(tokenUrl="/auth/token")
 token_dependency = Annotated[str, Depends(token_schema)]
 
 def get_current_user(token: token_dependency):
+    print(f"Decoding token: {token}")
     try:
         payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
         user_id: str = payload.get("user_id")

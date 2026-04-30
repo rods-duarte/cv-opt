@@ -51,14 +51,14 @@ export default function LoginPage() {
   {
     id: "email",
     label: "E-mail",
-    type: "email",
+    type: "text",
     required: true,
     autoComplete: "email",
   },
   {
     id: "password",
     label: "Senha",
-    type: "password",
+    type: "text",
     required: true,
     autoComplete: "current-password",
   },

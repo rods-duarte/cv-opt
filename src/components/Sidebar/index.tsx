@@ -45,7 +45,9 @@ const Sidebar = ({ open, setOpen }: Props) => {
           
           <div className="flex items-center gap-2">
             {user?.userId ? (
-              <UserCircleIcon className="h-8 w-8 text-neutral-300" />
+              <Link href="/user">
+                <UserCircleIcon className="h-8 w-8 text-neutral-300" />
+              </Link>
             ) : (
               <>
                 <Link href="/signin" className="px-3 py-1.5 text-sm font-medium text-neutral-200 transition-colors hover:text-white">

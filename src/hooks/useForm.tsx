@@ -3,20 +3,43 @@
 import {
   useState,
   useEffect,
-  HTMLInputTypeAttribute,
   useCallback,
   useMemo,
 } from "react";
 
-export interface FormField<T> {
-  id: keyof T;
+
+interface BaseFormField<T> {
+  id: keyof T & string;
   label: string;
-  type: HTMLInputTypeAttribute | undefined;
   required: boolean;
-  autoComplete?: string;
-  initialValue?: string;
+  width?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  initialValue?: any;
   validations?: FieldValidation<T>[];
 }
+
+export interface TextField<T> extends BaseFormField<T> {
+  type: 'text';
+  autoComplete?: string;
+}
+
+export interface LongTextField<T> extends BaseFormField<T> {
+  type: 'longtext';
+  autoComplete?: string;
+}
+
+export interface TagsField<T> extends BaseFormField<T> {
+  type: 'tags';
+  autoComplete?: string;
+}
+
+export interface RepeatField<TParent, TItem> extends BaseFormField<TParent> {
+  type: 'repeat';
+  fields: FormField<TItem>[];
+  minItems?: number;
+  maxItems?: number;
+}
+
+export type FormField<T> = TextField<T> | LongTextField<T> | TagsField<T> | RepeatField<T, any>;
 
 interface FieldValidation<T> {
   errorMessage: string;
@@ -43,10 +66,16 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
 
   useEffect(() => {
     const initialValues = fields.reduce((acc, field) => {
-      acc[field.id] = field.initialValue || "";
+      acc[field.id] = field.initialValue || undefined;
       return acc;
-    }, {} as Record<keyof T, string>);
+    }, {} as Record<keyof T, any>);
     setFormValues(initialValues as T);
+  }, []);
+
+  const setValue = useCallback((name: string, value: any) => {
+    console.log("SET VALUE:", name, value);
+    console.trace('CALL STACK TRACE');
+    setFormValues((prev) => ({ ...prev, [name]: value }));
   }, []);
 
   const canSubmit = useMemo(() => {
@@ -97,15 +126,16 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     [submitCallback, canSubmit, formValues, handleValidation] 
   );
 
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     e.preventDefault();
-    setFormValues((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setValue(e.target.name, e.target.value);
   }, []);
 
   return {
     formValues,
     formError,
     setFormValues,
+    setValue,
     handleSubmit,
     handleChange,
     canSubmit,

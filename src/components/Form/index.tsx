@@ -1,11 +1,13 @@
 import { FormError, FormField, FormState } from "@/hooks/useForm";
+import FieldRenderer from "./FieldRenderer";
 
-interface FormConfig {
+export interface FormConfig {
   formError: FormError | null;
   formValues: any;
   canSubmit: boolean;
-  handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
+  setValue: (name: string, value: any) => void;
 }
 
 interface Props<T> {
@@ -23,57 +25,50 @@ export default function Form<T extends FormState>({
   disabled,
   extraContent,
 }: Readonly<Props<T>>) {
-  const { formValues, formError, canSubmit, handleChange, handleSubmit } = formConfig;
-  // Estilos base para os inputs para evitar repetição
-  const inputBaseStyles = `
-    w-full h-14 px-4 rounded-full bg-neutral-800 text-white
-    border transition-colors duration-200
-    focus:outline-none focus:ring-2 focus:ring-sky-500
-  `;
+  const { formValues, formError, canSubmit, handleChange, handleSubmit, setValue } = formConfig;
+
+  const colSpanMap: Record<number, string> = {
+    1: "col-span-1",
+    2: "col-span-2",
+    3: "col-span-3",
+    4: "col-span-4",
+    5: "col-span-5",
+    6: "col-span-6",
+    7: "col-span-7",
+    8: "col-span-8",
+    9: "col-span-9",
+    10: "col-span-10",
+    11: "col-span-11",
+    12: "col-span-12",
+  };
 
   return (
-    // O <Box component="form"> vira uma tag <form>
     <form
-      className="flex w-full max-w-xs flex-col gap-4"
+      className="grid w-full grid-cols-12 gap-4"
       onSubmit={handleSubmit}
       noValidate
     >
       {/* Mapeamento dos campos para um conjunto de <label> e <input> */}
       {fields.map((field) => (
-        <div key={String(field.id)} className="relative">
-          <label
-            htmlFor={String(field.id)}
-            className="absolute -top-2 left-4 px-1 text-xs text-neutral-200"
-          >
-            {field.label}
-          </label>
-          <input
-            id={String(field.id)}
-            name={String(field.id)}
-            type={field.type}
-            required={field.required}
-            autoComplete={field.autoComplete}
-            placeholder={field.label}
-            value={formValues[field.id] || ""}
-            onChange={handleChange}
-            className={`
-              ${inputBaseStyles}
-              ${ formError?.fieldId === field.id
-                  ? "border-red-500"
-                  : "border-neutral-700 hover:border-neutral-500"
-              }
-            `}
+        <div key={String(field.id)} className={`relative ${colSpanMap[field.width || 12]}`}>
+          <FieldRenderer
+            field={field as FormField<any>}
+            value={formValues[field.id]}
+            error={formError}
+            onChange={(value) => {
+              console.log("Form Change:", field.id, value); 
+              setValue(field.id, value)}}
           />
         </div>
       ))}
 
       {/* Container para o botão de submit e a mensagem de erro */}
-      <div>
+      <div className="col-span-12 flex flex-col items-center mt-4">
         <button
           type="submit"
           disabled={disabled || !canSubmit}
           className="
-            w-full rounded-full bg-sky-500 py-3 text-md font-semibold text-white
+            rounded-full bg-sky-500 px-6 py-3 text-md font-semibold text-white
             transition-opacity duration-200 hover:opacity-90
             disabled:cursor-not-allowed disabled:opacity-50
           "

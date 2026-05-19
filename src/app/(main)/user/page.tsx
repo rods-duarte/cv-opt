@@ -1,10 +1,10 @@
 'use client';
 
 import Form from "@/components/Form";
+import withAuth from "@/components/withAuth";
 import { useAuth } from "@/contexts/authContext";
 import useForm, { FormField } from "@/hooks/useForm";
-// page responsible for user profile and config. Here user can see and edit their information.
-// The information includes his resume data.
+
 interface UserData {
     name: string;
     email: string;
@@ -12,8 +12,6 @@ interface UserData {
     summary: string;
     github: string;
     location: string;
-    
-    //TODO actually these fields are lists of items
     skills: string;
     experience: string;
     education: string;
@@ -50,251 +48,98 @@ interface CoursesItem {
     description?: string;
 }
 
-export default function UserPage() {
+function UserPage() {
     const { user } = useAuth();
 
     const experienceItemFields: FormField<ExperienceItem>[] = [
-        {
-            id: "job_title",
-            label: "Job Title",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "company",
-            label: "Company",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "start_date",
-            label: "Start Date",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "end_date",
-            label: "End Date",
-            type: "text",
-            required: false,
-            width: 6,
-        },
-        {
-            id: "description",
-            label: "Description",
-            type: "longtext",
-            required: true,
-            width: 12,
-        }
-    ]
+        { id: "job_title", label: "Job Title", type: "text", required: true, width: 6, placeholder: "Ex: Software Engineer" },
+        { id: "company", label: "Company", type: "text", required: true, width: 6, placeholder: "Ex: Company Name" },
+        { id: "start_date", label: "Start Date", type: "text", required: true, width: 6, placeholder: "Ex: 2020-01-01" },
+        { id: "end_date", label: "End Date", type: "text", required: false, width: 6, placeholder: "Ex: 2021-01-01" },
+        { id: "description", label: "Description", type: "longtext", required: true, width: 12, placeholder: "Ex: Describe your responsibilities and achievements..." }
+    ];
 
     const educationItemFields: FormField<EducationItem>[] = [
-        {
-            id: "institution",
-            label: "Institution",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "degree",
-            label: "Degree",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "period",
-            label: "Period",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "description",
-            label: "Description",
-            type: "longtext",
-            required: false,
-            width: 12,
-        }
+        { id: "institution", label: "Institution", type: "text", required: true, width: 6, placeholder: "Ex: University Name" },
+        { id: "degree", label: "Degree", type: "text", required: true, width: 6, placeholder: "Ex: Bachelor's Degree" },
+        { id: "period", label: "Period", type: "text", required: true, width: 6, placeholder: "Ex: 2016-2020" },
+        { id: "description", label: "Description", type: "longtext", required: false, width: 12, placeholder: "Ex: Describe your academic achievements..." }
     ];
 
     const projectsItemFields: FormField<ProjectsItem>[] = [
-        {
-            id: "name",
-            label: "Project Name",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "description",
-            label: "Description",
-            type: "longtext",
-            required: true,
-            width: 12,
-        },
-        {
-            id: "technologies",
-            label: "Technologies Used",
-            type: "tags",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "url",
-            label: "Project URL",
-            type: "text",
-            required: false,
-            autoComplete: "url",
-            width: 6,
-        }
+        { id: "name", label: "Project Name", type: "text", required: true, width: 6, placeholder: "Ex: Project Name" },
+        { id: "description", label: "Description", type: "longtext", required: true, width: 12, placeholder: "Ex: Describe your project..." },
+        { id: "technologies", label: "Technologies Used", type: "tags", required: true, width: 6, placeholder: "Ex: React, Node.js, PostgreSQL" },
+        { id: "url", label: "Project URL", type: "text", required: false, autoComplete: "url", width: 6, placeholder: "Ex: https://github.com/user/project" }
     ];
 
     const coursesItemFields: FormField<CoursesItem>[] = [
-        {
-            id: "name",
-            label: "Course Name",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "institution",
-            label: "Institution",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "period",
-            label: "Period",
-            type: "text",
-            required: true,
-            width: 6,
-        },
-        {
-            id: "description",
-            label: "Description",
-            type: "longtext",
-            required: false,
-            width: 12,
-        }
+        { id: "name", label: "Course Name", type: "text", required: true, width: 6, placeholder: "Ex: Course Name" },
+        { id: "institution", label: "Institution", type: "text", required: true, width: 6, placeholder: "Ex: Institution Name" },
+        { id: "period", label: "Period", type: "text", required: true, width: 6, placeholder: "Ex: 2020-2021" },
+        { id: "description", label: "Description", type: "longtext", required: false, width: 12, placeholder: "Ex: Describe your course..." }
     ];
 
     const userDataFields: FormField<UserData>[] = [
-        {
-            id: "name",
-            label: "Name",
-            type: "text",
-            required: true,
-            autoComplete: "name",
-            width: 6,
-        },
-        {
-            id: "email",
-            label: "E-mail",
-            type: "text",
-            required: true,
-            autoComplete: "email",
-            width: 6,
-        },
-        {
-            id: "phone",
-            label: "Phone",
-            type: "text",
-            required: false,
-            autoComplete: "tel",
-            width: 6,
-        },
-        {
-            id: "location",
-            label: "Location",
-            type: "text",
-            required: false,
-            autoComplete: "address-level2",
-            width: 6,
-        },
-        {
-            id: "summary",
-            label: "Professional Summary",
-            type: "longtext",
-            required: false,
-            width: 12,
-        },
-        {
-            id: "github",
-            label: "GitHub Profile",
-            type: "text",
-            required: false,
-            autoComplete: "url",
-            width: 12,
-        },
-        {
-            id: "skills",
-            label: "Skills",
-            type: "tags",
-            required: true,
-            width: 12,
-        },
-        {
-            id: "experience",
-            label: "Experience",
-            type: "repeat",
-            required: false,
-            width: 12,
-            fields: experienceItemFields,
-            minItems: 1
-        },
-        {
-            id: "education",
-            label: "Education",
-            type: "repeat",
-            required: false,
-            width: 12,
-            fields: educationItemFields,
-        },
-        {
-            id: "courses",
-            label: "Courses",
-            type: "repeat",
-            required: false,
-            width: 12,
-            fields: coursesItemFields,
-        },
-        {
-            id: "projects",
-            label: "Projects",
-            type: "repeat",
-            required: false,
-            width: 12,
-            fields: projectsItemFields,
-        }
+        { id: "name", label: "Name", type: "text", required: true, autoComplete: "name", width: 6, placeholder: "Ex: John Doe" },
+        { id: "email", label: "E-mail", type: "text", required: true, autoComplete: "email", width: 6, placeholder: "Ex: john.doe@example.com" },
+        { id: "phone", label: "Phone", type: "text", required: false, autoComplete: "tel", width: 6, placeholder: "Ex: (11) 99999-9999" },
+        { id: "location", label: "Location", type: "text", required: false, autoComplete: "address-level2", width: 6, placeholder: "Ex: São Paulo, Brazil" },
+        { id: "summary", label: "Professional Summary", type: "longtext", required: false, width: 12, placeholder: "Ex: Describe your professional background..." },
+        { id: "github", label: "GitHub Profile", type: "text", required: false, autoComplete: "url", width: 12, placeholder: "Ex: https://github.com/user" },
+        { id: "skills", label: "Skills", type: "tags", required: true, width: 12, placeholder: "Ex: JavaScript, React, Node.js" },
+        { id: "experience", label: "Experience", type: "repeat", required: false, width: 12, fields: experienceItemFields, minItems: 1, itemLabel: "Experience" },
+        { id: "education", label: "Education", type: "repeat", required: false, width: 12, fields: educationItemFields, minItems: 1, itemLabel: "Education" },
+        { id: "courses", label: "Courses", type: "repeat", required: false, width: 12, fields: coursesItemFields, itemLabel: "Course" },
+        { id: "projects", label: "Projects", type: "repeat", required: false, width: 12, fields: projectsItemFields, itemLabel: "Project" }
     ];
 
     const userForm = useForm<UserData>({
         fields: userDataFields,
         submitCallback: async (formValues) => {
             try {
-                // Here you would typically send the updated user data to your backend
                 console.log("Updated User Data: ", formValues);
             } catch (error) {
                 console.error("Error updating user data: ", error);
             }
         }
-    })
+    });
     
     return (
-        <div className="flex flex-col items-center justify-center w-full pt-20 px-1.5">
-            <h1 className="text-3xl font-bold mb-4">User Profile</h1>
-            {user ? (
-                <Form fields={userDataFields} formConfig={userForm} submitLabel="Salvar" />
-            ) : (
-                <p className="text-lg">Loading user information...</p>
-            )}
+        <div className="min-h-screen w-full bg-neutral-950 pb-20">
+            {/* Cabeçalho da Página */}
+            <div className="w-full bg-neutral-900/50 border-b border-neutral-800 pt-20 pb-10 px-6 sm:px-12 mb-10">
+                <div className="max-w-4xl mx-auto">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-neutral-100 tracking-tight">
+                        Seu Perfil
+                    </h1>
+                    <p className="mt-3 text-sm sm:text-base text-neutral-400 max-w-2xl">
+                        Mantenha suas informações pessoais e seu currículo atualizados. Estes dados serão utilizados para gerar suas aplicações automaticamente.
+                    </p>
+                </div>
+            </div>
+
+            {/* Container do Formulário */}
+            <div className="max-w-4xl mx-auto flex flex-col items-center">
+                {!user ? (
+                    <div className="flex flex-col items-center justify-center py-20 opacity-60 animate-pulse">
+                        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase">
+                            Carregando informações...
+                        </p>
+                    </div>
+                ) : (
+                    <div className="w-full animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
+                        <Form 
+                            fields={userDataFields} 
+                            formConfig={userForm} 
+                            submitLabel="Salvar Alterações" 
+                        />
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
+
+export default withAuth(UserPage);

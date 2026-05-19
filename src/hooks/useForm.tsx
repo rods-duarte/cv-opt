@@ -2,9 +2,9 @@
 
 import {
   useState,
-  useEffect,
   useCallback,
   useMemo,
+  useId,
 } from "react";
 
 
@@ -14,11 +14,22 @@ interface BaseFormField<T> {
   required: boolean;
   width?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   initialValue?: any;
+  placeholder?: string;
   validations?: FieldValidation<T>[];
 }
 
 export interface TextField<T> extends BaseFormField<T> {
   type: 'text';
+  autoComplete?: string;
+}
+
+export interface EmailField<T> extends BaseFormField<T> {
+  type: 'email';
+  autoComplete?: string;
+}
+
+export interface PasswordField<T> extends BaseFormField<T> {
+  type: 'password';
   autoComplete?: string;
 }
 
@@ -34,12 +45,13 @@ export interface TagsField<T> extends BaseFormField<T> {
 
 export interface RepeatField<TParent, TItem> extends BaseFormField<TParent> {
   type: 'repeat';
+  itemLabel?: string;
   fields: FormField<TItem>[];
   minItems?: number;
   maxItems?: number;
 }
 
-export type FormField<T> = TextField<T> | LongTextField<T> | TagsField<T> | RepeatField<T, any>;
+export type FormField<T> = TextField<T> | EmailField<T> | PasswordField<T> | LongTextField<T> | TagsField<T> | RepeatField<T, any>;
 
 interface FieldValidation<T> {
   errorMessage: string;
@@ -61,16 +73,22 @@ interface Props<T> {
 }
 
 export default function useForm<T extends FormState>({ fields, submitCallback }: Props<T>) {
-  const [formValues, setFormValues] = useState<T>({} as T);
-  const [formError, setFormError] = useState<FormError | null>(null);
-
-  useEffect(() => {
-    const initialValues = fields.reduce((acc, field) => {
-      acc[field.id] = field.initialValue || undefined;
+  const [formValues, setFormValues] = useState<T>(() => {
+    return fields.reduce((acc, field) => {
+      if (field.initialValue !== undefined) {
+        acc[field.id] = field.initialValue;
+      } else {
+        if (field.type === "repeat" || field.type === "tags") {
+          acc[field.id] = [];
+        } else {
+          acc[field.id] = "";
+        }
+      }
       return acc;
-    }, {} as Record<keyof T, any>);
-    setFormValues(initialValues as T);
-  }, []);
+    }, {} as any);
+  });
+  const [formError, setFormError] = useState<FormError | null>(null);
+  const formId = useId();
 
   const setValue = useCallback((name: string, value: any) => {
     console.log("SET VALUE:", name, value);
@@ -82,22 +100,46 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     const requiredFields = fields
       .filter((field) => field.required)
       .map((field) => field.id);
-    return requiredFields.every(
+
+    const allRequiredFilled = requiredFields.every(
       (fieldId) => formValues[fieldId] && String(formValues[fieldId]).trim() !== ""
     );
+
+    let hasValidationErrors = false;
+    for (const field of fields) {
+      if (field.validations) {
+        for (const validation of field.validations) {
+          if (!validation.validationCallback(formValues[field.id] || "", formValues)) {
+            hasValidationErrors = true;
+            break;
+          }
+        }
+      }
+    }
+    return allRequiredFilled && !hasValidationErrors;
   }, [fields, formValues]);
 
   const handleValidation = useCallback(() => {
     for (const field of fields) {
-      if (!field.validations) continue;
-      for (const validation of field.validations) {
-        if (
-          !validation.validationCallback(formValues[field.id] || "", formValues)
-        ) {
-          return {
-            fieldId: String(field.id),
-            message: validation.errorMessage,
-          };
+      const value = formValues[field.id];
+
+      const isEmpty = Array.isArray(value) ? value.length === 0 : (value === undefined || value === null || String(value).trim() === "");
+
+      if (field.required && isEmpty) {
+        return {
+          fieldId: String(field.id),
+          message: "Este campo é obrigatório",
+        };
+      }
+
+      if (field.validations) {
+        for (const validation of field.validations) {
+          if (!validation.validationCallback(value, formValues)) {
+            return {
+              fieldId: String(field.id),
+              message: validation.errorMessage,
+            };
+          }
         }
       }
     }
@@ -132,6 +174,7 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
   }, []);
 
   return {
+    formId,
     formValues,
     formError,
     setFormValues,

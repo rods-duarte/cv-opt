@@ -4,18 +4,32 @@ import httpx
 from jose import jwt
 
 class AuthService:
-    def create_jwt_token(self, user_id: int, user_email: str):
+    def create_access_token(self, user_id: int, user_email: str):
         payload = {
             "user_id": user_id,
             "user_email": user_email,
-            "exp": datetime.now(timezone.utc) + timedelta(days=30)  # Token valid for 30 days
+            "type": "access",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15) 
+        }
+        token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+        return token
+    
+    def create_refresh_token(self, user_id: int):
+        payload = {
+            "user_id": user_id,
+            "type": "refresh",
+            "exp": datetime.now(timezone.utc) + timedelta(days=30)
         }
         token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
         return token
 
-    def verify_jwt_token(self, token: str):
+    def verify_jwt_token(self, token: str, expected_type: str = "access"):
         try:
             payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
+
+            if payload.get("type") != expected_type:
+                return None
+            
             return payload
         except jwt.ExpiredSignatureError:
             return None
@@ -48,3 +62,4 @@ class AuthService:
             user_info_response.raise_for_status()
             user_info = user_info_response.json()
         return user_info
+    

@@ -1,5 +1,4 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status, Request
 from typing import Annotated
 from pydantic import BaseModel
 from jose import jwt, JWTError
@@ -9,11 +8,14 @@ class AuthenticatedUser(BaseModel):
     id: int
     email: str
 
-token_schema = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
-token_dependency = Annotated[str, Depends(token_schema)]
+def get_current_user(request: Request):
+    token = request.cookies.get("access_token")
 
-def get_current_user(token: token_dependency):
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    
+
     print(f"Decoding token: {token}")
     try:
         payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
-import theme from "./theme";
 import { AuthProvider } from "@/contexts/authContext";
 
 import "react-day-picker/style.css";
@@ -38,7 +37,7 @@ export default function RootLayout({
                     //   backgroundSize: "cover",
                     //   backgroundRepeat: "no-repeat",
                     // }}
-                    className="min-h-screen flex flex-col bg-gray-900 text-white"
+                    className="min-h-screen flex flex-col  text-white"
                   >
                     {children}
                   </div>

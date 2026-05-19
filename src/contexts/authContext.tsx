@@ -26,7 +26,6 @@ interface IAuthContext {
     googleLogin: () => void,
     register: (email: string, password: string, confirmPassword: string) => Promise<any>,
     logout: () => void,
-    getCurrentToken: () => string | null,
     user: User | null,
     loading: boolean
 }
@@ -36,41 +35,28 @@ const AuthContext = createContext<IAuthContext | null>(null);
 export const AuthProvider = ({children}: Props) => {
     const router = useRouter();
     const [ user, setUser ] = useState<User | null>(null);
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, setLoading ] = useState<boolean>(true);
 
     useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        if (token) {
-            try {
-                const payload = jwtDecode<TokenPayload>(token);
-
-                // if (payload.exp * 1000 < Date.now()) {
-                //     localStorage.removeItem('access_token');
-                //     return;
-                // }
-
-                setUser({ userId: payload.user_id, email: payload.user_email });
-            } catch (error) {
-                console.error('Invalid token:', error);
-                localStorage.removeItem('access_token');
-            }
-        }
+        authService.getMe().then(response => {
+            setUser({ userId: response.data.id, email: response.data.email });
+        }).catch(error => {
+            setUser(null);
+        }).finally(() => {
+            setLoading(false);
+        })
     }, []);
 
     const login = useCallback(async (email: string, password: string) => {
         try {
             setLoading(true);
-            const response = await authService.getAccessToken({ email, password })
-            
-            if (response?.data?.access_token) {
-                console.log('Login successful:', response);
-                localStorage.setItem('access_token', response.data.access_token);
-                const payload = jwtDecode<any>(response.data.access_token);
-                setUser({ userId: payload.user_id, email: payload.email });
-                router.push('/'); // Redirect to home page after login
-                return true;
-            }
-            return false;
+            await authService.getAccessToken({ email, password });
+            const meResponse = await authService.getMe();
+            setUser({ userId: meResponse.data.id, email: meResponse.data.email });
+            localStorage.setItem('@app:session', 'active');
+
+            router.push('/'); // Redirect to home page after login
+            return true;
         } catch (error) {
             console.error('Login failed:', error);
             throw error;
@@ -102,14 +88,18 @@ export const AuthProvider = ({children}: Props) => {
         }
     }, []);
 
-    const logout = useCallback(() => {
-        localStorage.removeItem('access_token');
-        window.location.href = '/login';
+    const logout = useCallback(async () => {
+        try {
+            await authService.logout();
+        }
+        catch (error) {
+            console.error('Logout failed:', error);
+        } finally {
+            setUser(null);
+            localStorage.removeItem('@app:session');
+            router.push('/signin'); 
+        }
     }, []);
-
-    const getCurrentToken = () => {
-        return localStorage.getItem('access_token');
-    };
 
     const value = useMemo(() => ({
         register,
@@ -118,7 +108,6 @@ export const AuthProvider = ({children}: Props) => {
         logout,
         user,
         loading,
-        getCurrentToken
     }), [login, googleLogin, logout, user, loading]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

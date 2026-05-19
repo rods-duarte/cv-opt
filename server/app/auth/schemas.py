@@ -5,5 +5,10 @@ class AuthUserSchema(BaseModel):
     password: str
 
 class AuthResponseSchema(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    message: str = "Authentication successful"
+
+class RefreshResponseSchema(BaseModel):
+    message: str = "Token refreshed successfully"
+
+class LogoutResponseSchema(BaseModel):
+    message: str = "Logged out successfully"

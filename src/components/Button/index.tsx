@@ -7,10 +7,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const Button = ({ href, children, className, ...props }: ButtonProps) => {
-  const baseStyles = "rounded-full font-semibold text-lg px-6 py-2 transition-colors duration-200 inline-flex items-center justify-center";
+  const baseStyles = "rounded-xl font-medium text-sm px-5 py-2.5 transition-all duration-200 inline-flex items-center justify-center active:scale-[0.98]";
 
-  const primaryStyles = "bg-sky-500 text-white hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
-
+  const primaryStyles = "bg-neutral-100 text-neutral-900 shadow-sm hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
   const combinedClassName = `${baseStyles} ${primaryStyles} ${className || ''}`;
 

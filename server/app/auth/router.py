@@ -2,9 +2,10 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse, Response
 import os
 
+from app.auth.security import get_current_user_dependency
 from app.dependencies import users_service_dependency, auth_service_dependency
 from app.utils import verify_string
-from .schemas import AuthUserSchema, AuthResponseSchema
+from .schemas import AuthUserSchema, AuthResponseSchema, LogoutResponseSchema, RefreshResponseSchema
 
 router = APIRouter(
     prefix="/auth", 
@@ -18,10 +19,59 @@ async def get_access_token(auth_data: AuthUserSchema, user_service: users_servic
     if not user or not verify_string(auth_data.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     
-    token = auth_service.create_jwt_token(user.id, user.email)
+    access_token = auth_service.create_access_token(user.id, user.email)
+    refresh_token = auth_service.create_refresh_token(user.id)
 
-    return AuthResponseSchema(access_token=token)
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=15 * 60 # 15 minutes
+    )
+
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=30 * 24 * 60 * 60 # 30 days
+    )
+
+    return AuthResponseSchema()
+
+@router.post("/refresh", status_code=status.HTTP_200_OK)
+async def refresh_token(request: Request, response: Response, auth_service: auth_service_dependency, user_service: users_service_dependency):
+    refresh_token = request.cookies.get("refresh_token")
+
+    if not refresh_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing")
     
+    payload = auth_service.verify_jwt_token(refresh_token, expected_type="refresh")
+
+    if not payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
+    
+    user_id = payload.get("user_id")
+    user = await user_service.get_user_by_id(user_id)
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    
+    new_access_token = auth_service.create_access_token(user.id, user.email)
+
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=15 * 60 # 15 minutes
+    )
+
+    return RefreshResponseSchema()
 
 @router.get("/google", status_code=status.HTTP_302_FOUND)
 async def signin_google():
@@ -47,7 +97,23 @@ async def google_callback(request: Request, user_service: users_service_dependen
         raise HTTPException(status_code=400, detail="Failed to retrieve user email")
     
     user_to_authenticate = await user_service.get_or_create_user(email=user_email, provider="GOOGLE")
+    token = auth_service.create_access_token(user_to_authenticate.id, user_to_authenticate.email)
 
-    token = auth_service.create_jwt_token(user_to_authenticate.id, user_to_authenticate.email)
-    response = RedirectResponse(url="http://localhost:3000?access_token=" + token, status_code=status.HTTP_302_FOUND)
+    response = RedirectResponse(url="http://localhost:3000/", status_code=status.HTTP_302_FOUND)
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+    )
     return response
+
+@router.get("/me")
+async def get_me(current_user: get_current_user_dependency):
+    return current_user
+
+@router.post("/logout", status_code=status.HTTP_200_OK)
+async def logout(response: Response):
+    response.delete_cookie(key="access_token",httponly=True, secure=False,samesite="lax")
+    response.delete_cookie(key="refresh_token",httponly=True, secure=False,samesite="lax")
+    return LogoutResponseSchema()

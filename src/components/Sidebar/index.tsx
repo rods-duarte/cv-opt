@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link"; 
 import { useAuth } from "@/contexts/authContext";
@@ -11,13 +11,14 @@ import {
   PlusCircleIcon,
   ChartPieIcon,
   UserCircleIcon,
-  XMarkIcon,
+  ArrowRightEndOnRectangleIcon,
+  ArrowLeftStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 
 const navigation = [
-  { text: "Home", href: "/", icon: <HomeIcon className="h-7 w-7" /> },
-  { text: "Nova Candidatura", href: "/create", icon: <PlusCircleIcon className="h-7 w-7" /> },
-  { text: "Dashboard", href: "/dashboard", icon: <ChartPieIcon className="h-7 w-7" /> },
+  { text: "Home", href: "/", icon: <HomeIcon className="h-6 w-6" /> },
+  { text: "Nova Candidatura", href: "/create", icon: <PlusCircleIcon className="h-6 w-6" /> },
+  { text: "Dashboard", href: "/dashboard", icon: <ChartPieIcon className="h-6 w-6" /> },
 ];
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 }
 
 const Sidebar = ({ open, setOpen }: Props) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const handleDrawerToggle = () => {
     setOpen((state) => !state);
@@ -34,57 +35,81 @@ const Sidebar = ({ open, setOpen }: Props) => {
 
   return (
     <>
-      <header className={`fixed top-0 z-30 h-16 w-full bg-neutral-900/50 backdrop-blur-lg border-b border-neutral-800 transition-all duration-300 ${open ? "pl-64" : "pl-20"}`}>
-        <div className="flex h-full items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <Image src="/logo_white.png" alt="Logo" width={25} height={25} />
-            <h1 className="text-md flex-grow font-medium text-white">
-              resume AI
+      <header className={`fixed top-0 z-30 h-16 w-full bg-neutral-900/40 backdrop-blur-xl border-b border-neutral-800/60 transition-[padding] duration-300 ease-in-out ${open ? "pl-64" : "pl-20"}`}>
+        <div className="flex h-full items-center justify-between px-6">
+          <div className="flex items-center gap-3">
+            <Image src="/logo_white.png" alt="Logo" width={24} height={24} className="opacity-90" />
+            <h1 className="text-lg font-bold tracking-tight text-neutral-100">
+              resume<span className="text-neutral-500">AI</span>
             </h1>
           </div>
-          
-          <div className="flex items-center gap-2">
-            {user?.userId ? (
-              <Link href="/user">
-                <UserCircleIcon className="h-8 w-8 text-neutral-300" />
-              </Link>
-            ) : (
-              <>
-                <Link href="/signin" className="px-3 py-1.5 text-sm font-medium text-neutral-200 transition-colors hover:text-white">
-                  Log in
-                </Link>
-                <Link href="/signup" className="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-sky-600">
-                  Sign up
-                </Link>
-              </>
-            )}
-          </div>
+          <div></div>
         </div>
       </header>
 
-      <aside className={`left-0 top-0 fixed flex-shrink-0 z-40 h-screen bg-neutral-900 text-neutral-300 transition-all duration-300 ${open ? "w-64" : "w-20"}`}>
-        <div className="flex h-16 w-full items-center justify-center border-b border-neutral-800">
-          <button onClick={handleDrawerToggle} className="p-2 rounded-lg transition-colors hover:bg-neutral-800 flex justify-center items-center">
-            <Bars3Icon className="h-6 w-6 text-white" />
+      <aside className={`fixed left-0 top-0 z-40 h-screen flex flex-col bg-neutral-950 border-r border-neutral-800/60 text-neutral-400 transition-[width] duration-300 ease-in-out ${open ? "w-64" : "w-20"}`}>
+        
+        <div className="flex h-16 w-full items-center justify-center border-b border-neutral-800/60 flex-shrink-0">
+          <button onClick={handleDrawerToggle} className="p-2.5 rounded-xl transition-colors hover:bg-neutral-800/50 flex justify-center items-center group cursor-pointer">
+            <Bars3Icon className="h-6 w-6 text-neutral-400 group-hover:text-white transition-colors" />
           </button>
         </div>
 
-        <nav className="mt-4">
-          <ul className="flex flex-col gap-1 pt-2">
+        <nav className="mt-4 flex-grow">
+          <ul className="flex flex-col gap-2 px-4 pt-2">
             {navigation.map(({ text, icon, href }) => (
               <li key={text} className="w-full">
-                <Link href={href} className={`flex gap-4 py-3 rounded-lg transition-colors hover:bg-neutral-800 hover:text-white pl-6`}>
-                  <span className="flex relative">
+                <Link href={href} className="flex gap-4 py-3 rounded-xl transition-colors hover:bg-neutral-800/40 hover:text-white pl-3 group">
+                  <span className="flex relative items-center text-neutral-500 group-hover:text-neutral-200 transition-colors">
                     {icon}
-                    <span className={`whitespace-nowrap transition-opacity absolute left-9 bottom-0 ${open ? "opacity-100" : "w-0 opacity-0"}`}>
+                    <span className={`whitespace-nowrap text-sm font-medium transition-opacity duration-300 absolute left-10 ${open ? "opacity-100" : "pointer-events-none w-0 opacity-0"}`}>
                       {text}
                     </span>
                   </span>
                 </Link>
               </li>
             ))}
+
+            {user?.userId && (
+              <li className="w-full">
+                <Link href="/user" className="flex gap-4 py-3 rounded-xl transition-colors hover:bg-neutral-800/40 hover:text-white pl-3 group">
+                  <span className="flex relative items-center text-neutral-500 group-hover:text-neutral-200 transition-colors">
+                    <UserCircleIcon className="h-6 w-6" />
+                    <span className={`whitespace-nowrap text-sm font-medium transition-opacity duration-300 absolute left-10 ${open ? "opacity-100" : "pointer-events-none w-0 opacity-0"}`}>
+                      Seu Perfil
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
+
+        <div className="mt-auto border-t border-neutral-800/60 p-4 flex flex-col flex-shrink-0">
+          {user?.userId ? (
+            <button 
+              onClick={logout} 
+              className="flex w-full gap-4 py-3 rounded-xl transition-colors hover:bg-neutral-800/40 hover:text-white pl-3 group cursor-pointer text-left focus:outline-none"
+            >
+              <span className="flex relative items-center text-neutral-500 group-hover:text-rose-400 transition-colors">
+                <ArrowLeftStartOnRectangleIcon className="h-6 w-6" />
+                <span className={`whitespace-nowrap text-sm font-medium transition-opacity duration-300 absolute left-10 ${open ? "opacity-100" : "pointer-events-none w-0 opacity-0"}`}>
+                  Sair da conta
+                </span>
+              </span>
+            </button>
+          ) : (
+            <Link href="/signin" className="flex gap-4 py-3 rounded-xl transition-colors hover:bg-neutral-800/40 hover:text-white pl-3 group">
+              <span className="flex relative items-center text-neutral-500 group-hover:text-neutral-200 transition-colors">
+                <ArrowRightEndOnRectangleIcon className="h-6 w-6" />
+                <span className={`whitespace-nowrap text-sm font-medium transition-opacity duration-300 absolute left-10 ${open ? "opacity-100" : "pointer-events-none w-0 opacity-0"}`}>
+                  Entrar na conta
+                </span>
+              </span>
+            </Link>
+          )}
+        </div>
+
       </aside>
     </>
   );

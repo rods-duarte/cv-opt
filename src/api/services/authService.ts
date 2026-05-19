@@ -14,9 +14,19 @@ function googleOAuth() {
     return `${apiConfig.baseURL}${apiConfig.endpoints.auth}/signin/google`;
 }
 
+function getMe() {
+    return api.get(`${apiConfig.endpoints.auth}/me`);
+}
+
+function logout() {
+    return api.post(`${apiConfig.endpoints.auth}/logout`);
+}
+
 const authService = {
     getAccessToken,
     googleOAuth,
+    getMe,
+    logout
 }
 
 export default authService;

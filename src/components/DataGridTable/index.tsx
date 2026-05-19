@@ -14,22 +14,23 @@ export default function DataGridTable<T>({
 }: Readonly<Props<T>>) {
   if (data?.length === 0) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-8 text-center text-neutral-400">
-        Nenhum dado disponível
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-800 border-dashed bg-neutral-900/20 py-16 text-center">
+        <span className="text-sm font-medium text-neutral-500">Nenhum dado encontrado.</span>
       </div>
     );
   }
 
   return (
-    <section className="overflow-scroll no-scrollbar rounded-lg border border-neutral-800 shadow-md mt-4">
-      <table className="min-w-full divide-y divide-neutral-700">
-        <thead className="bg-neutral-800">
-          <tr>
+    <div className="overflow-x-auto custom-scrollbar mt-4">
+      <table className="min-w-full text-left text-sm whitespace-nowrap">
+        {/* Cabeçalho Limpo */}
+        <thead>
+          <tr className="border-b border-neutral-800 text-neutral-500">
             {columns.map((col) => (
               <th
                 key={String(col.key)}
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-400"
+                className="px-6 py-4 font-semibold text-xs uppercase tracking-widest"
               >
                 {col.label}
               </th>
@@ -37,34 +38,37 @@ export default function DataGridTable<T>({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-neutral-700 bg-neutral-900">
+        {/* Corpo da Tabela */}
+        <tbody className="divide-y divide-neutral-800/50">
           {data.map((row, rowIndex) => (
             <tr
               key={rowIndex}
-              className="transition-colors hover:bg-neutral-800/50"
+              className="transition-colors hover:bg-neutral-800/30"
             >
               {columns.map((col) => {
-                let customStyle = "";
+                let customStyle = "text-neutral-300"; // Cor padrão do texto
+
+                // Mapa de cores Premium (Fundo translúcido, texto brilhante, borda fina)
                 const colorsMap: Record<string, string> = {
-                  red: "bg-red-900",
-                  green: "bg-green-900",
-                  blue: "bg-blue-900",
-                  yellow: "bg-yellow-600",
-                  purple: "bg-purple-900",
-                  gray: "bg-gray-900",
+                  red: "bg-rose-500/10 text-rose-400 border border-rose-500/20",
+                  green: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+                  blue: "bg-sky-500/10 text-sky-400 border border-sky-500/20",
+                  yellow: "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+                  purple: "bg-purple-500/10 text-purple-400 border border-purple-500/20",
+                  gray: "bg-neutral-800/50 text-neutral-400 border border-neutral-700",
                 };
 
+                // Formatação de Tags de Status
                 if (col.type === ColumnType.CHOICE) {
-                  const color =
-                    col.options.find((option) => option.value === row[col.key])
-                      ?.color || "gray";
-                  customStyle = `inline-block flex justify-center items-center text-sm font-medium rounded-full ${colorsMap[color]} px-3 py-1 text-white w-full text-center`;
+                  const color = col.options.find((option) => option.value === row[col.key])?.color || "gray";
+                  customStyle = `inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${colorsMap[color]}`;
                 }
 
+                // Formatação de Data
                 if (col.type === ColumnType.DATE) {
                   const dateValue = new Date(String(row[col.key]));
                   const formattedDate = isNaN(dateValue.getTime())
-                    ? "Invalid Date"
+                    ? "Data Inválida"
                     : dateValue.toLocaleDateString("pt-BR", {
                         day: "2-digit",
                         month: "2-digit",
@@ -77,10 +81,11 @@ export default function DataGridTable<T>({
                       key={String(col.key)}
                       value={formattedDate}
                       searchTerm={searchTerm}
-                      className={`${customStyle}`}
+                      className="text-neutral-400 font-medium"
                     />
                   );
                 }
+                
                 return (
                   <DataGridCell
                     key={String(col.key)}
@@ -94,6 +99,6 @@ export default function DataGridTable<T>({
           ))}
         </tbody>
       </table>
-    </section>
+    </div>
   );
 }

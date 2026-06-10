@@ -1,4 +1,4 @@
-import { FormError, FormField } from "@/hooks/useForm";
+import { FormField } from "@/hooks/useForm";
 import TextField from "../Fields/TextField";
 import LongTextField from "../Fields/LongTextField";
 import TagsField from "../Fields/TagsField";
@@ -9,12 +9,14 @@ interface Props<T> {
   formId: string;
   field: FormField<T>;
   value: any;
-  error?: FormError | null;
+  error?: string;
+  formErrors?: Record<string, string>;
   onChange: (name: string, value: any) => void;
 }
 
 function FieldRenderer<T>(props: Props<T>) {
-  const { formId, field, onChange, error, value } = props;
+  const { formId, field, onChange, error, formErrors, value } = props;
+  
   switch (field.type) {
     case "email":
     case "password":
@@ -68,6 +70,7 @@ function FieldRenderer<T>(props: Props<T>) {
           value={value ?? []}
           onChange={onChange}
           error={error}
+          formErrors={formErrors}
           min={field.minItems}
           max={field.maxItems}
           itemLabel={field.itemLabel}

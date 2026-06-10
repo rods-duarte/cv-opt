@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { FormError, FormField } from "@/hooks/useForm";
+import { FormField } from "@/hooks/useForm";
 import FieldRenderer from "../../FieldRenderer";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/solid";
 
@@ -9,7 +9,8 @@ interface RepeatFieldProps {
   label: string;
   value: any[];
   itemLabel?: string;
-  error?: FormError | null;
+  error?: string;
+  formErrors?: Record<string, string>;
   onChange: (name: string, value: any[]) => void;
   fields: FormField<any>[];
   min?: number;
@@ -25,15 +26,14 @@ export default function RepeatField({
   min = 1,
   max = Number.POSITIVE_INFINITY,
   error,
+  formErrors,
   onChange,
   fields,
 }: Readonly<RepeatFieldProps>) {
   
   const updateItem = (itemIndex: number, fieldId: string, fieldValue: any) => {
     const updatedItems = value.map((item, index) => {
-      if (index === itemIndex) {
-        return { ...item, [fieldId]: fieldValue };
-      }
+      if (index === itemIndex) return { ...item, [fieldId]: fieldValue };
       return item;
     });
     onChange(id, updatedItems);
@@ -44,7 +44,6 @@ export default function RepeatField({
       acc[field.id] = field.type === "repeat" || field.type === "tags" ? [] : "";
       return acc;
     }, {} as Record<string, any>);
-
     newItem._uid = crypto.randomUUID();
     const currentArray = Array.isArray(value) ? value : [];
     onChange(id, [...currentArray, newItem]);
@@ -88,10 +87,7 @@ export default function RepeatField({
         }
         return item;
       });
-
-      if (needsUpdate) {
-        onChange(id, sanitizedItems);
-      }
+      if (needsUpdate) onChange(id, sanitizedItems);
     }
   }, [currentArrayLength, min]);
 
@@ -109,7 +105,6 @@ export default function RepeatField({
             key={item._uid}
             className="w-full rounded-xl bg-neutral-900/40 border border-neutral-800 overflow-hidden transition-all duration-200 hover:border-neutral-700/60"
           >
-            {/* Cabeçalho do Card Repetível */}
             <div className="bg-neutral-900/90 px-5 py-2.5 border-b border-neutral-800 flex justify-between items-center">
               <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
                 {itemLabel || `Item` }{` ${index + 1}`}
@@ -126,24 +121,29 @@ export default function RepeatField({
               )}
             </div>
 
-            {/* Grid Interno de Campos */}
             <div className="grid grid-cols-12 gap-4 p-5">
-              {fields.map((field) => (
-                <div key={String(field.id)} className={`relative ${colSpanMap[field.width || 12]}`}>
-                  <FieldRenderer
-                    formId={formId}
-                    field={field}
-                    value={item[field.id]}
-                    onChange={(fieldName, val) => updateItem(index, fieldName, val)}
-                  />
-                </div>
-              ))}
+              {fields.map((field) => {
+                const expectedErrorId = `${id}[${index}].${String(field.id)}`;
+                const errorMessage = formErrors?.[expectedErrorId];
+
+                return (
+                  <div key={String(field.id)} className={`relative ${colSpanMap[field.width || 12]}`}>
+                    <FieldRenderer
+                      formId={`${formId}-${id}_${index}`}
+                      field={field}
+                      value={item[field.id]}
+                      error={errorMessage}
+                      formErrors={formErrors}
+                      onChange={(fieldName, val) => updateItem(index, fieldName, val)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Botão de Adicionar - Estilo Inline Pontilhado (Dashed) */}
       {itemsArray.length < (max || Infinity) && (
         <button
           type="button"
@@ -154,6 +154,8 @@ export default function RepeatField({
           Adicionar novo item
         </button>
       )}
+
+      {error && <span className="text-xs font-medium text-red-400 mt-1.5 ml-1">{error}</span>}
     </div>
   );
 }

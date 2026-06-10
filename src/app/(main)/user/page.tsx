@@ -1,9 +1,12 @@
 'use client';
 
+import profileService from "@/api/services/profileService";
 import Form from "@/components/Form";
 import withAuth from "@/components/withAuth";
 import { useAuth } from "@/contexts/authContext";
+import { useModal } from "@/contexts/modalContext";
 import useForm, { FormField } from "@/hooks/useForm";
+import { useEffect, useState } from "react";
 
 interface UserData {
     name: string;
@@ -12,11 +15,11 @@ interface UserData {
     summary: string;
     github: string;
     location: string;
-    skills: string;
-    experience: string;
-    education: string;
-    courses: string;
-    projects: string;
+    skills: string[];
+    experience: ExperienceItem[];
+    education: EducationItem[];
+    courses: CoursesItem[];
+    projects: ProjectsItem[];
 }
 
 interface ExperienceItem {
@@ -37,7 +40,7 @@ interface EducationItem {
 interface ProjectsItem {
     name: string;
     description: string;
-    technologies: string;
+    technologies: string[];
     url: string;
 }
 
@@ -50,6 +53,7 @@ interface CoursesItem {
 
 function UserPage() {
     const { user } = useAuth();
+    const { openErrorModal, closeModal, openLoadingModal, openModal } = useModal();
 
     const experienceItemFields: FormField<ExperienceItem>[] = [
         { id: "job_title", label: "Job Title", type: "text", required: true, width: 6, placeholder: "Ex: Software Engineer" },
@@ -98,12 +102,44 @@ function UserPage() {
         fields: userDataFields,
         submitCallback: async (formValues) => {
             try {
+                openLoadingModal();
+                await profileService.updateUserProfile(formValues);
+                openModal("Profile updated successfully!");
+                
                 console.log("Updated User Data: ", formValues);
             } catch (error) {
                 console.error("Error updating user data: ", error);
+                openErrorModal("Error updating profile. Please try again later.");
             }
         }
     });
+    console.log("🚀 ~ UserPage ~ userForm:", userForm)
+
+    const [isFetching, setIsFetching] = useState(false);
+    useEffect(() => {
+        if (user) {
+            setIsFetching(true);
+            profileService.getUserProfile().then(response => {
+                const data = response.data;
+                if (data) {
+                    userForm.setFormValues(data);
+                } else {
+                    userForm.setValue("email", user.email);
+                }
+            }).catch(error => {
+                
+                if (error.response?.status === 404) {
+                    userForm.setValue("email", user.email);
+                    return;
+                }
+
+                console.error("Error fetching user profile: ", error);
+                openErrorModal("Error fetching user profile. Please try again later.");
+            }).finally(() => {
+                setIsFetching(false);
+            })
+        }
+    }, [user]);
     
     return (
         <div className="min-h-screen w-full bg-neutral-950 pb-20">
@@ -121,7 +157,7 @@ function UserPage() {
 
             {/* Container do Formulário */}
             <div className="max-w-4xl mx-auto flex flex-col items-center">
-                {!user ? (
+                {!user || isFetching ? (
                     <div className="flex flex-col items-center justify-center py-20 opacity-60 animate-pulse">
                         <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4"></div>
                         <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase">

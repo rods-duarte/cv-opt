@@ -1,9 +1,9 @@
-import { FormError, FormField, FormState } from "@/hooks/useForm";
+import { FormField, FormState, FormErrors } from "@/hooks/useForm";
 import FieldRenderer from "./FieldRenderer";
 
 export interface FormConfig {
   formId: string;
-  formError: FormError | null;
+  formErrors: FormErrors;
   formValues: any;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
   setValue: (name: string, value: any) => void;
@@ -26,7 +26,7 @@ export default function Form<T extends FormState>({
   extraContent,
   className,
 }: Readonly<Props<T>>) {
-  const { formId, formValues, formError, handleSubmit, setValue } = formConfig;
+  const { formId, formValues, formErrors, handleSubmit, setValue } = formConfig;
 
   const colSpanMap: Record<number, string> = {
     1: "col-span-1", 2: "col-span-2", 3: "col-span-3", 4: "col-span-4",
@@ -36,7 +36,6 @@ export default function Form<T extends FormState>({
 
   return (
     <form
-      // Aqui está a mágica do Glassmorphism:
       className={`
         grid w-full grid-cols-12 gap-y-5 gap-x-4 p-8 rounded-3xl 
         bg-neutral-900/40 backdrop-blur-xl 
@@ -52,7 +51,8 @@ export default function Form<T extends FormState>({
             formId={formId}
             field={field as FormField<any>}
             value={formValues[field.id]}
-            error={formError}
+            error={formErrors[String(field.id)]}
+            formErrors={formErrors}
             onChange={setValue}
           />
         </div>
@@ -60,14 +60,12 @@ export default function Form<T extends FormState>({
 
       {extraContent && <div className="col-span-12 w-full mt-2">{extraContent}</div>}
 
-      {/* Caixa de Erro Geral do Form */}
-      {formError && formError.fieldId === "form" && (
+      {formErrors["form"] && (
         <div className="col-span-12 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-center text-xs font-semibold text-red-400">
-          {formError.message}
+          {formErrors["form"]}
         </div>
       )}
 
-      {/* Botão de Enviar */}
       <div className="col-span-12 flex flex-col items-center mt-6 w-full">
         <button
           type="submit"

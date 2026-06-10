@@ -62,9 +62,19 @@ export default function GenericModal() {
             </button>
           )}
 
-          <div className="max-h-[80vh] overflow-y-auto pr-2 custom-scrollbar">
+          <div className="max-h-[80vh] min-h-[100px] overflow-y-auto pr-2 custom-scrollbar text-neutral-300 text-justify flex items-center justify-center">
             {content}
           </div>
+          {canClose && (
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={closeModal}
+                className="rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-600 cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

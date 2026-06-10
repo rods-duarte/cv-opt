@@ -10,7 +10,8 @@ from app.job_applications.repository import JobApplicationsRepository
 import asyncio
 import logging
 
-from app.job_applications.model import JobApplication
+from app.exceptions import AIGenerationError, DatabaseOperationError
+from app.job_applications.schemas import JobApplication
 
 client = genai.Client()
 
@@ -78,16 +79,10 @@ class JobApplicationsService:
         except json.JSONDecodeError as json_err:
             print("JSON decoding error:", json_err)
             print("Raw text from AI:", response.text)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Bad response format from AI service."
-            )
+            raise AIGenerationError("Bad response format from AI service.")
         except Exception as e:
             print(f"Error during AI processing: {e}")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"AI service is currently unavailable. Please try again later.\n Error: {e}"
-            )
+            raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
 
     async def create_new_application(self, current_user: AuthenticatedUser, job_description: str, resume_file: UploadFile):
         resume_text = self.resumes_service.extract_text_from_pdf(resume_file.file)
@@ -100,10 +95,7 @@ class JobApplicationsService:
         new_resume = await self.resumes_repository.create_resume(user_id=current_user.id, resume_data=optimize_resume)
 
         if (not new_resume):
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to save the optimized resume."
-            )
+            raise DatabaseOperationError("Failed to save the optimized resume to the database.")
         
         logging.info(f"New resume created with ID: {new_resume.id} for user ID: {current_user.id}")
         
@@ -119,10 +111,7 @@ class JobApplicationsService:
         )
 
         if (not new_application):
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to save the job application."
-            )
+            raise DatabaseOperationError("Failed to save the job application to the database.")
         
         return {
             "message": "Job application created successfully",

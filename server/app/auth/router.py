@@ -3,9 +3,9 @@ from fastapi.responses import RedirectResponse, Response
 import os
 
 from app.auth.security import get_current_user_dependency
+from app.auth.schemas import AuthUserSchema, AuthResponseSchema, LogoutResponseSchema, RefreshResponseSchema
 from app.dependencies import users_service_dependency, auth_service_dependency
 from app.utils import verify_string
-from .schemas import AuthUserSchema, AuthResponseSchema, LogoutResponseSchema, RefreshResponseSchema
 
 router = APIRouter(
     prefix="/auth", 

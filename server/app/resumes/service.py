@@ -6,8 +6,9 @@ import asyncio
 from google import genai
 from google.genai import types
 from fastapi import HTTPException, status
-from .model import Resume
+from .schemas import Resume
 from docxtpl import DocxTemplate
+from app.exceptions import AIGenerationError
 
 template_path = os.path.join(os.path.dirname(__file__), 'templates', 'resume_template.docx')
 client = genai.Client()
@@ -134,16 +135,10 @@ class ResumesService:
         except json.JSONDecodeError as json_err:
             print("JSON decoding error:", json_err)
             print("Raw text from AI:", response.text)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Bad response format from AI service."
-            )
+            raise AIGenerationError("Bad response format from AI service.")
         except Exception as e:
             print(f"Error during AI processing: {e}")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"AI service is currently unavailable. Please try again later.\n Error: {e}"
-            )
+            raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
 
     def extract_text_from_pdf(self, file_bytes) -> str:
         pdf_reader = PyPDF2.PdfReader(file_bytes)
@@ -166,16 +161,10 @@ class ResumesService:
         except json.JSONDecodeError as json_err:
             print("JSON decoding error:", json_err)
             print("Raw text from AI:", response.text)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Bad response format from AI service."
-            )
+            raise AIGenerationError("Bad response format from AI service.")
         except Exception as e:
             print(f"Error during AI processing: {e}")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"AI service is currently unavailable. Please try again later.\n Error: {e}"
-            )
+            raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
 
     def generate_resume_file(self, resume_data: Resume):
         doc = DocxTemplate(self.template_path)

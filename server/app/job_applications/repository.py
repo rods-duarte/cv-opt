@@ -1,6 +1,6 @@
 import json
 from prisma import Client
-from .model import JobApplication
+from .schemas import JobApplication
 
 class JobApplicationsRepository:
     def __init__(self, prisma: Client):

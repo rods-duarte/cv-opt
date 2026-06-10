@@ -20,11 +20,39 @@ model User {
     created_at    DateTime     @default(now()) @map("created_at")
     updated_at    DateTime?    @updatedAt @map("updated_at")
 
+    profile          UserProfile?
     resumes          Resume[]
     job_applications JobApplication[]
     ia_interactions  IAInteraction[]
 
     @@map("users")
+}
+
+model UserProfile {
+    id       Int     @id @default(autoincrement())
+    user_id  Int     @unique @map("user_id")
+    name     String? @db.VarChar(255)
+    email    String? @db.VarChar(255)
+    phone    String? @db.VarChar(50)
+    location String? @db.VarChar(255)
+    summary  String? @db.Text
+
+    github    String? @db.VarChar(255)
+    linkedin  String? @db.VarChar(255)
+    portfolio String? @db.VarChar(255)
+
+    skills     Json?
+    education  Json?
+    experience Json?
+    projects   Json?
+    courses    Json?
+
+    created_at DateTime  @default(now()) @map("created_at")
+    updated_at DateTime? @updatedAt @map("updated_at")
+
+    user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@map("user_profiles")
 }
 
 model Resume {
@@ -50,7 +78,6 @@ model Resume {
 
     user User @relation(fields: [user_id], references: [id])
 
-    // --- CORREÇÃO FEITA AQUI: O lado oposto da relação ---
     job_applications JobApplication[]
 
     ia_interactions IAInteraction[]
@@ -67,7 +94,6 @@ model JobApplication {
     resume_id    Int     @map("resume_id")
     location     String?
 
-    // Campos JSON
     employment_type  String? @db.VarChar(50)
     experience_level String? @db.VarChar(50)
     required_skills  Json?
@@ -79,7 +105,6 @@ model JobApplication {
 
     user User @relation(fields: [user_id], references: [id])
 
-    // A relação principal
     resume Resume @relation(fields: [resume_id], references: [id])
 
     tracking_links  TrackingLink[]

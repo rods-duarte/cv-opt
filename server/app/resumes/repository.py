@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict, Optional
 from prisma import Client, Json
-from .model import Resume
+from .schemas import Resume
 
 class ResumesRepository:
     def __init__(self, prisma: Client):

@@ -37,6 +37,7 @@ async def get_user(id: int, user_service: users_service_dependency, current_user
         return UserResponseSchema.model_validate(user.model_dump())
 
 
+
     
     
     

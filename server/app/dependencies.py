@@ -10,6 +10,8 @@ from app.resumes.repository import ResumesRepository
 from app.job_applications.repository import JobApplicationsRepository
 from app.job_applications.service import JobApplicationsService
 from app.resumes.service import ResumesService
+from app.profiles.repository import ProfilesRepository
+from app.profiles.service import ProfilesService
 
 def get_prisma_client():
     return prisma_client
@@ -28,6 +30,12 @@ def get_users_service(user_repository: UsersRepository = Depends(get_users_repos
 
 def get_resumes_service(resumes_repository: ResumesRepository = Depends(get_resumes_repository)):
     return ResumesService(resumes_repository)
+
+def get_profiles_repository(prisma: Client = Depends(get_prisma_client)):
+    return ProfilesRepository(prisma)
+
+def get_profiles_service(profiles_repository: ProfilesRepository = Depends(get_profiles_repository)):
+    return ProfilesService(profiles_repository)
 
 def get_job_applications_service(
     resumes_repository: ResumesRepository = Depends(get_resumes_repository),
@@ -53,3 +61,6 @@ resumes_service_dependency = Annotated[ResumesService, Depends(get_resumes_servi
 # job application
 job_applications_repository_dependency = Annotated[JobApplicationsRepository, Depends(get_job_applications_repository)]
 job_applications_service_dependency = Annotated[JobApplicationsService, Depends(get_job_applications_service)]
+# profile
+profiles_repository_dependency = Annotated[ProfilesRepository, Depends(get_profiles_repository)]
+profiles_service_dependency = Annotated[ProfilesService, Depends(get_profiles_service)]

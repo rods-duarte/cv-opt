@@ -23,7 +23,6 @@ export default function DataGridTable<T>({
   return (
     <div className="overflow-x-auto custom-scrollbar mt-4">
       <table className="min-w-full text-left text-sm whitespace-nowrap">
-        {/* Cabeçalho Limpo */}
         <thead>
           <tr className="border-b border-neutral-800 text-neutral-500">
             {columns.map((col) => (
@@ -48,7 +47,6 @@ export default function DataGridTable<T>({
               {columns.map((col) => {
                 let customStyle = "text-neutral-300"; // Cor padrão do texto
 
-                // Mapa de cores Premium (Fundo translúcido, texto brilhante, borda fina)
                 const colorsMap: Record<string, string> = {
                   red: "bg-rose-500/10 text-rose-400 border border-rose-500/20",
                   green: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",

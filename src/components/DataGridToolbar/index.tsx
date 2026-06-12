@@ -26,7 +26,7 @@ export default function DataGridToolbar<T>({
 }: Readonly<Props<T>>) {
     return (
         <section className="mb-4 flex flex-col items-center justify-between gap-4 md:flex-row mt-2">
-            {/* Campo de Busca Premium */}
+            {/* Campo de Busca */}
             <div className="relative w-full md:max-w-md">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
                     <MagnifyingGlassIcon className="h-4 w-4 text-neutral-500" />

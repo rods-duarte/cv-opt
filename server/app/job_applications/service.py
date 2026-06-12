@@ -2,11 +2,11 @@ import os
 import json
 from google import genai
 from google.genai import types
-from fastapi import HTTPException, status, UploadFile
 from app.auth.security import AuthenticatedUser
 from app.resumes.service import ResumesService
 from app.resumes.repository import ResumesRepository
 from app.job_applications.repository import JobApplicationsRepository
+from app.profiles.schemas import ProfileSchema
 import asyncio
 import logging
 
@@ -84,11 +84,9 @@ class JobApplicationsService:
             print(f"Error during AI processing: {e}")
             raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
 
-    async def create_new_application(self, current_user: AuthenticatedUser, job_description: str, resume_file: UploadFile):
-        resume_text = self.resumes_service.extract_text_from_pdf(resume_file.file)
-        resume_data = await self.resumes_service.extract_resume_data_with_ai(resume_text)
+    async def create_new_application(self, current_user: AuthenticatedUser, job_description: str, profile_data: ProfileSchema):
         job_data_dict = await self.extract_job_data_with_ai(job_description)
-        optimize_resume = await self.resumes_service.improve_resume_with_ai(resume_data, job_data_dict)
+        optimize_resume = await self.resumes_service.improve_resume_with_ai(profile_data, job_data_dict)
 
         print("Optimized Resume Data:", optimize_resume)
 
@@ -117,7 +115,7 @@ class JobApplicationsService:
             "message": "Job application created successfully",
             "original_job_application": job_data_dict,
             "job_application": new_application.model_dump(mode="json"),
-            "original_resume": resume_data.model_dump(mode="json"),
+            "profile": profile_data.model_dump(mode="json"),
             "optimized_resume": new_resume.model_dump(mode="json")
         }
 

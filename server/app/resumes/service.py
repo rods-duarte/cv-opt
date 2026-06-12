@@ -6,9 +6,10 @@ import asyncio
 from google import genai
 from google.genai import types
 from fastapi import HTTPException, status
-from .schemas import Resume
+from .schemas import ResumeSchema
 from docxtpl import DocxTemplate
 from app.exceptions import AIGenerationError
+from app.profiles.schemas import ProfileSchema
 
 template_path = os.path.join(os.path.dirname(__file__), 'templates', 'resume_template.docx')
 client = genai.Client()
@@ -81,7 +82,7 @@ class ResumesService:
         self.generate_resume_config = generate_resume_config
         self.template_path = template_path
     
-    async def extract_resume_data_with_ai(self, resume_text: str) -> Resume:
+    async def extract_resume_data_with_ai(self, resume_text: str) -> ResumeSchema:
         prompt = f"""
         Analise o texto do currículo a seguir e retorne um JSON com as seguintes chaves: 
         'name', 'email', 'phone', 'skills', 'experience', 'location', 'projects', 'courses', 'education'. 
@@ -131,7 +132,7 @@ class ResumesService:
                 config=self.generate_resume_config
             ) 
             data = json.loads(response.text)
-            return Resume.model_validate(data)
+            return ResumeSchema.model_validate(data)
         except json.JSONDecodeError as json_err:
             print("JSON decoding error:", json_err)
             print("Raw text from AI:", response.text)
@@ -147,8 +148,8 @@ class ResumesService:
             text += page.extract_text() or ""
         return text
 
-    async def improve_resume_with_ai(self, resume_data: Resume, job_data: dict) -> Resume:
-        prompt = f"Melhore o seguinte currículo para se alinhar melhor com a descrição do trabalho fornecida. Mantenha todas as informações originais, mas reformule e destaque as habilidades e experiências relevantes, utilize palavras chaves para maximizar as chances desse curriculo ser visto. Currículo: {resume_data.model_dump_json()}. Descrição do trabalho: {json.dumps(job_data)}. Retorne o currículo melhorado no mesmo formato JSON."
+    async def improve_resume_with_ai(self, profile_data: ProfileSchema, job_data: dict) -> ResumeSchema:
+        prompt = f"Melhore o seguinte currículo para se alinhar melhor com a descrição do trabalho fornecida. Mantenha todas as informações originais, mas reformule e destaque as habilidades e experiências relevantes, utilize palavras chaves para maximizar as chances desse curriculo ser visto. Currículo: {profile_data.model_dump_json()}. Descrição do trabalho: {json.dumps(job_data)}. Retorne o currículo melhorado no mesmo formato JSON."
 
         try:
             response = await asyncio.to_thread(self.client.models.generate_content,
@@ -157,7 +158,7 @@ class ResumesService:
                 config=self.generate_resume_config
             )
             data = json.loads(response.text)
-            return Resume.model_validate(data)
+            return ResumeSchema.model_validate(data)
         except json.JSONDecodeError as json_err:
             print("JSON decoding error:", json_err)
             print("Raw text from AI:", response.text)
@@ -166,7 +167,7 @@ class ResumesService:
             print(f"Error during AI processing: {e}")
             raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
 
-    def generate_resume_file(self, resume_data: Resume):
+    def generate_resume_file(self, resume_data: ResumeSchema):
         doc = DocxTemplate(self.template_path)
         context = resume_data.model_dump()
         doc.render(context)

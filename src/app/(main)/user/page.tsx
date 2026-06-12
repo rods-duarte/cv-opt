@@ -2,6 +2,7 @@
 
 import profileService from "@/api/services/profileService";
 import Form from "@/components/Form";
+import Spinner from "@/components/Spinner";
 import withAuth from "@/components/withAuth";
 import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
@@ -159,7 +160,7 @@ function UserPage() {
             <div className="max-w-4xl mx-auto flex flex-col items-center">
                 {!user || isFetching ? (
                     <div className="flex flex-col items-center justify-center py-20 opacity-60 animate-pulse">
-                        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <Spinner />
                         <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase">
                             Carregando informações...
                         </p>

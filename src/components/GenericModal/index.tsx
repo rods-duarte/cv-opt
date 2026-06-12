@@ -69,7 +69,7 @@ export default function GenericModal() {
             <div className="mt-6 flex justify-end">
               <button
                 onClick={closeModal}
-                className="rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-600 cursor-pointer"
+                className="rounded-xl border border-neutral-700 bg-neutral-800 px-6 py-3 text-sm font-semibold text-neutral-200 transition-all hover:bg-neutral-700"
               >
                 Fechar
               </button>

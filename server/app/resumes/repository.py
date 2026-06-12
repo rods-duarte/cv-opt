@@ -1,13 +1,13 @@
 import json
 from typing import Any, Dict, Optional
 from prisma import Client, Json
-from .schemas import Resume
+from .schemas import ResumeSchema
 
 class ResumesRepository:
     def __init__(self, prisma: Client):
         self.prisma = prisma
 
-    async def create_resume(self, user_id: int, resume_data: Resume) -> Resume:
+    async def create_resume(self, user_id: int, resume_data: ResumeSchema) -> ResumeSchema:
         data_to_save = self._pydantic_to_prisma(resume_data)
 
         data_to_save['user_id'] = user_id
@@ -21,7 +21,7 @@ class ResumesRepository:
         
         return self._prisma_to_pydantic(resume_record)
 
-    async def get_resume_by_id(self, resume_id: int) -> Optional[Resume]:
+    async def get_resume_by_id(self, resume_id: int) -> Optional[ResumeSchema]:
         resume_record = await self.prisma.resume.find_unique(
             where={"id": resume_id}
         )
@@ -31,7 +31,7 @@ class ResumesRepository:
         
         return self._prisma_to_pydantic(resume_record)
     
-    def _pydantic_to_prisma(self, resume_data: Resume) -> Dict[str, Any]:
+    def _pydantic_to_prisma(self, resume_data: ResumeSchema) -> Dict[str, Any]:
         json_str = resume_data.model_dump_json(exclude={'id', 'created_at', 'updated_at', 'user_id'})
         db_data = json.loads(json_str)
 
@@ -61,8 +61,8 @@ class ResumesRepository:
             "education": wrap_json(db_data.get('education')),
         }
     
-    def _prisma_to_pydantic(self, resume_record: Any) -> Resume:
-        return Resume(
+    def _prisma_to_pydantic(self, resume_record: Any) -> ResumeSchema:
+        return ResumeSchema(
             id=resume_record.id,
             user_id=getattr(resume_record, 'user_id', 0),
             name=resume_record.name,

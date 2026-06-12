@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.profiles.schemas import ProfileUpdateSchema
+from app.profiles.schemas import ProfileSchema
 from prisma import Client, Json
 
 
@@ -14,7 +14,7 @@ class ProfilesRepository:
     async def get_profile_by_user_id(self, user_id: int):
         return await self.prisma.userprofile.find_unique(where={"user_id": user_id})
     
-    async def create_or_update_profile(self, user_id: int, data: ProfileUpdateSchema):
+    async def create_or_update_profile(self, user_id: int, data: ProfileSchema):
         data_to_save = self._pydantic_to_prisma(data)
 
         create_data = data_to_save.copy()
@@ -30,7 +30,7 @@ class ProfilesRepository:
 
         return self._prisma_to_pydantic(profile_record)
 
-    def _pydantic_to_prisma(self, profile_data: ProfileUpdateSchema) -> Dict[str, Any]:
+    def _pydantic_to_prisma(self, profile_data: ProfileSchema) -> Dict[str, Any]:
         db_data = profile_data.model_dump(exclude_unset=True)
         
         json_fields = ["skills", "experience", "education", "projects", "courses"]
@@ -41,8 +41,8 @@ class ProfilesRepository:
         
         return db_data
     
-    def _prisma_to_pydantic(self, profile_record) -> ProfileUpdateSchema:
-        return ProfileUpdateSchema(
+    def _prisma_to_pydantic(self, profile_record) -> ProfileSchema:
+        return ProfileSchema(
             name=profile_record.name,
             email=profile_record.email,
             phone=profile_record.phone,

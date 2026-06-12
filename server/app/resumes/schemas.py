@@ -38,7 +38,7 @@ class EducationItem(BaseModel):
     description: Optional[str] = None
 
 
-class Resume(BaseModel):
+class ResumeSchema(BaseModel):
     id: Optional[int] = None
     name: str
     email: Optional[EmailStr] = None

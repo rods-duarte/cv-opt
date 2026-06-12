@@ -30,13 +30,6 @@ export default function RootLayout({
             <AuthProvider>
               <ModalProvider>
                   <div
-                    // sx={{
-                    //   display: "flex",
-                    //   backgroundImage:
-                    //     "linear-gradient(135deg, rgba(81, 81, 81, 0.5), rgba(0, 0, 0, 0.5))",
-                    //   backgroundSize: "cover",
-                    //   backgroundRepeat: "no-repeat",
-                    // }}
                     className="min-h-screen flex flex-col  text-white"
                   >
                     {children}

@@ -26,7 +26,7 @@ class CoursesItemSchema(BaseModel):
     period: str
     description: Optional[str] = None
 
-class ProfileUpdateSchema(BaseModel):
+class ProfileSchema(BaseModel):
     name: str
     email: EmailStr
     phone: Optional[str] = None

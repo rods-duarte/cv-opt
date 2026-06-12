@@ -55,7 +55,7 @@ export default function SignupPage() {
     fields: registerFields,
     submitCallback: async (formValues) => {
       try {
-        openLoadingModal(); // Adicionado o modal de loading para melhorar a UX
+        openLoadingModal(); 
         const response = await register(
           formValues.email,
           formValues.password,
@@ -65,7 +65,7 @@ export default function SignupPage() {
       } catch (error) {
         console.error("REGISTER ERROR PAGE: ", error);
       } finally {
-        closeModal(); // Fecha o modal ao terminar (com sucesso ou erro)
+        closeModal(); 
       }
     },
   });
@@ -73,13 +73,10 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950 p-4 relative overflow-hidden">
       
-      {/* Brilho de Fundo Sutil */}
       <div className="absolute top-1/2 left-1/2 h-[450px] w-[450px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-800/20 blur-[100px] pointer-events-none"></div>
 
-      {/* Container Principal: flex-col (Mobile) -> md:flex-row (Desktop) */}
       <div className="relative z-10 w-full max-w-[900px] flex flex-col md:flex-row items-center justify-between gap-10 md:gap-16 animate-in fade-in zoom-in-95 duration-500">
         
-        {/* LADO ESQUERDO: Textos */}
         <div className="flex-1 w-full text-center md:text-left">
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-100">
             Crie sua conta
@@ -90,10 +87,8 @@ export default function SignupPage() {
           </p>
         </div>
 
-        {/* LADO DIREITO: A Caixa Flutuante (Glassmorphism) */}
         <div className="flex w-full max-w-[420px] shrink-0 flex-col rounded-3xl border border-neutral-700/50 bg-neutral-900/40 p-8 shadow-2xl backdrop-blur-xl">
           
-          {/* Formulário */}
           <Form
             fields={registerFields}
             formConfig={registerForm}
@@ -101,7 +96,7 @@ export default function SignupPage() {
             className="!bg-transparent !p-0 !border-none !shadow-none !backdrop-blur-none"
           />
 
-          {/* Separador Minimalista */}
+          {/* Separador */}
           <div className="my-6 flex w-full items-center">
             <div className="h-px flex-1 bg-neutral-800"></div>
             <span className="px-3 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">
@@ -110,7 +105,7 @@ export default function SignupPage() {
             <div className="h-px flex-1 bg-neutral-800"></div>
           </div>
 
-          {/* Botão de Redirecionamento (Estilo secundário) */}
+          {/* Botões */}
           <div className="flex w-full flex-col gap-4">
             <Link
               href="/signin"

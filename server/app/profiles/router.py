@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 from app.auth.security import get_current_user_dependency
-from .schemas import ProfileUpdateSchema
+from .schemas import ProfileSchema
 from .service import ProfilesService
 from app.dependencies import profiles_service_dependency
 
@@ -15,6 +15,6 @@ async def get_my_profile(current_user: get_current_user_dependency, profile_serv
     return profile
 
 @router.put("/me")
-async def update_my_profile(profile_data: ProfileUpdateSchema, current_user: get_current_user_dependency, profile_service: profiles_service_dependency):
+async def update_my_profile(profile_data: ProfileSchema, current_user: get_current_user_dependency, profile_service: profiles_service_dependency):
     updated_profile = await profile_service.update_profile(current_user.id, profile_data)
     return updated_profile

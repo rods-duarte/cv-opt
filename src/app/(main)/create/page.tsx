@@ -1,193 +1,149 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import TextareaAutosize from "react-textarea-autosize";
-import { ArrowUpCircleIcon, PaperClipIcon } from "@heroicons/react/24/solid";
-import axios from "axios";
-import { useAuth } from "@/contexts/authContext";
+import { SparklesIcon, CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/solid";
 import jobApplicationService from "@/api/services/jobApplicationService";
+import withAuth from "@/components/withAuth";
+import { useRouter } from "next/navigation";
+import Spinner from "@/components/Spinner";
 
-type ChatMessage = {
-  from: "user" | "bot";
-  message: string;
-};
+type PageState = "idle" | "loading" | "success" | "error";
 
-export default function CreateApplicationPage() {
+function CreateApplicationPage() {
   const [jobDescription, setJobDescription] = useState("");
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
-  const [canSend, setCanSend] = useState(true);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [cvFile, setCvFile] = useState<File | null>(null);
-  const { user } = useAuth();
+  const [pageState, setPageState] = useState<PageState>("idle");
+  const [errorMessage, setErrorMessage] = useState("");
+  const router = useRouter();
 
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
-    }
-  }, [chatHistory]);
+  const handleGenerate = async () => {
+    if (jobDescription.trim().length === 0) return;
 
-  const handleAttachClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
-    }
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      const file = event.target.files[0];
-      setCvFile(file);
-    }
-  };
-
-  const handleSend = async () => {
-    if (jobDescription.trim().length === 0 || !cvFile) return;
-    setChatHistory((prevHistory) => [
-      ...prevHistory,
-      { from: "user", message: jobDescription },
-    ]);
+    setPageState("loading");
 
     try {
-      const formData = new FormData();
-      formData.append("job_description", jobDescription);
-      formData.append("cv_file", cvFile);
-      formData.append("user_id", user?.userId.toString() || "");
-
-      setCanSend(false);
-
-      const response = await jobApplicationService.createJobApplication({
-        user_id: user?.userId.toString() || "",
-        job_info: jobDescription,
-        resume: cvFile,
-      });
+      const response = await jobApplicationService.createJobApplication(jobDescription);
       
-      console.log("🚀 ~ handleSend ~ response:", response)
-
-      // const url = window.URL.createObjectURL(new Blob([response.data]));
-      // const link = document.createElement("a");
-      // link.href = url;
-      // link.setAttribute("download", "optimized_cv.pdf");
-      // document.body.appendChild(link);
-      // link.click();
-      // link.remove();
-      // window.URL.revokeObjectURL(url);
-
-      setChatHistory((prevHistory) => [
-        ...prevHistory,
-        {
-          from: "bot",
-          message:
-            "✅ CV otimizado com sucesso! O download do seu arquivo .docx foi iniciado.",
-        },
-      ]);
-    } catch (error) {
+      console.log("🚀 Resposta da IA:", response);
+      
+      setPageState("success");
+    } catch (error: any) {
       console.error("Error optimizing CV:", error);
-      setChatHistory((prevHistory) => [
-        ...prevHistory,
-        {
-          from: "bot",
-          message:
-            "❌ Ocorreu um erro ao otimizar o CV. Por favor, tente novamente.",
-        },
-      ]);
-    } finally {
-      setCanSend(true);
-      setJobDescription("");
-    }
-  };
+      
+      // Se for erro 401, força a expiração e aborta a tela de erro
+      if (error?.response?.status === 401) {
+        localStorage.removeItem('@app:session');
+        router.replace('/session-expired');
+        return; 
+      }
 
-  const messageClasses = {
-    user: "bg-sky-500 text-white self-end",
-    bot: "bg-neutral-700 text-white self-start",
+      setErrorMessage(`Não foi possível otimizar o currículo. ${error?.response?.data?.message || "Tente novamente mais tarde."}`);
+      setPageState("error");
+    }
   };
 
   return (
-    <main className="flex h-screen w-full flex-col text-white">
-      <div
-        ref={chatContainerRef}
-        className="flex-1 overflow-y-auto p-4 pt-17 no-scrollbar"
-      >
-        <div className="h-full mx-auto flex max-w-3xl flex-col gap-4 no-scrollbar">
-          {chatHistory.length === 0 ? (
-            <div className="flex w-full items-center justify-center">
-              <h1 className="flex justify-center items-center text-center text-3xl font-bold text-white h-full w-full">
-                Criar Nova Candidatura
+    <main className="flex min-h-screen w-full items-start justify-center p-6 pt-24 sm:pt-32 bg-neutral-950">
+      <div className="w-full max-w-3xl">
+        
+        {/* Idle */}
+        {pageState === "idle" && (
+          <div className="flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="mb-8 flex flex-col items-center text-center">
+              <h1 className="text-3xl font-bold text-neutral-100 tracking-tight">
+                Nova Candidatura
               </h1>
+              <p className="mt-3 text-neutral-400 max-w-lg">
+                Cole a descrição da vaga abaixo. A IA vai cruzar os requisitos com o seu Perfil e gerar um currículo altamente otimizado.
+              </p>
             </div>
-          ) : (
-            chatHistory.map((msg, index) => (
-              <div
-                key={index}
-                className={`max-w-[80%] rounded-lg p-3 md:p-4 ${
-                  messageClasses[msg.from]
-                }`}
-              >
-                <p className="whitespace-pre-wrap">{msg.message}</p>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
 
-      <div className="w-full flex-shrink-0 p-1 pt-0.5">
-        <div className="mx-auto flex w-full max-w-3xl flex-col rounded-2xl border border-neutral-700 bg-neutral-800 p-3">
-          <TextareaAutosize
-            value={jobDescription}
-            onChange={(e) => setJobDescription(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder="Cole a descrição da vaga aqui ou converse com o assistente..."
-            minRows={1}
-            maxRows={8}
-            className="w-full resize-none border-none bg-transparent text-base text-white placeholder-neutral-500 outline-none"
-          />
-          <div className="flex justify-end pt-2">
-            <button
-              disabled={!canSend || jobDescription.trim().length === 0}
-              onClick={handleSend}
-            >
-              <ArrowUpCircleIcon
-                className={`h-8 w-8 cursor-pointer transition-all ${
-                  !canSend || jobDescription.trim().length === 0
-                    ? "text-neutral-500"
-                    : "text-white any-hover:text-sky-400"
-                }`}
+            <div className="w-full rounded-3xl border border-neutral-800 bg-neutral-900/50 shadow-2xl p-4 transition-all focus-within:border-neutral-600/50 focus-within:bg-neutral-900/80">
+              <TextareaAutosize
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                placeholder="Ex: Procuramos um desenvolvedor com experiência em React, TypeScript..."
+                minRows={6}
+                maxRows={6} 
+                className="w-full resize-none border-none bg-transparent p-4 text-base text-neutral-100 placeholder-neutral-600 outline-none custom-scrollbar"
               />
-            </button>
+              
+              <div className="flex justify-between items-center border-t border-neutral-800/60 pt-4 mt-2 px-2">
+                <span className="text-xs text-neutral-500 font-medium">
+                  {jobDescription.length} caracteres
+                </span>
+                <button
+                  disabled={jobDescription.trim().length === 0}
+                  onClick={handleGenerate}
+                  className="flex items-center gap-2 rounded-xl bg-neutral-100 px-6 py-2.5 text-sm font-semibold text-neutral-900 transition-all hover:bg-white active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-white/5"
+                >
+                  <SparklesIcon className="h-4 w-4" />
+                  Otimizar Currículo
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="flex align-center flex-start pt-2 text-xs text-neutral-500">
-            <div>
-              <input
-                type="file"
-                accept=".pdf"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-              />
+        )}
+
+        {/* Loading */}
+        {pageState === "loading" && (
+          <div className="flex flex-col items-center text-center py-20 animate-in fade-in duration-300">
+            <div className="relative mb-8">
+              <div className="absolute inset-0 rounded-full"></div>
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full">
+                <Spinner />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-neutral-100 mb-2">Analisando o Match...</h2>
+            <p className="text-neutral-400">Extraindo requisitos da vaga e reescrevendo suas experiências.</p>
+          </div>
+        )}
+
+        {/* Success */}
+        {pageState === "success" && (
+          <div className="flex flex-col items-center text-center py-10 animate-in zoom-in-95 duration-500">
+            <CheckCircleIcon className="h-20 w-20 text-emerald-400 mb-6" />
+            <h2 className="text-3xl font-bold text-neutral-100 mb-3">Candidatura Criada!</h2>
+            <p className="text-neutral-400 max-w-md mb-8">
+              O seu currículo foi ajustado com as palavras-chave ideais para esta vaga e já está salvo no seu painel.
+            </p>
+            <div className="flex gap-4">
               <button
-                type="button"
-                onClick={handleAttachClick}
-                className="flex align-bottom p-2 px-3 rounded-full border border-neutral-700 hover:bg-neutral-700 transition-colors hover:cursor-pointer"
+                onClick={() => {
+                  setJobDescription("");
+                  setPageState("idle");
+                }}
+                className="rounded-xl border border-neutral-700 bg-neutral-800 px-6 py-3 text-sm font-semibold text-neutral-200 transition-all hover:bg-neutral-700"
               >
-                <PaperClipIcon className="h-5 w-5" />
-                {cvFile ? (
-                  <span className="text-xs text-neutral-400 ml-1">
-                    {cvFile.name}
-                  </span>
-                ) : (
-                  <span className="text-xs text-neutral-400 ml-1">
-                    Anexar CV (PDF)
-                  </span>
-                )}
+                Criar Outra
+              </button>
+              <button
+                onClick={() => router.push("/dashboard")}
+                className="rounded-xl bg-neutral-100 px-6 py-3 text-sm font-semibold text-neutral-900 shadow-lg shadow-white/5 transition-all hover:bg-white"
+              >
+                Ver no Dashboard
               </button>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Error */}
+        {pageState === "error" && (
+          <div className="flex flex-col items-center text-center py-10 animate-in zoom-in-95 duration-500">
+            <XCircleIcon className="h-20 w-20 text-red-400 mb-6" />
+            <h2 className="text-3xl font-bold text-neutral-100 mb-3">Algo deu errado</h2>
+            <p className="text-neutral-400 max-w-md mb-8">{errorMessage}</p>
+            <button
+              onClick={() => setPageState("idle")}
+              className="rounded-xl border border-neutral-700 bg-neutral-800 px-6 py-3 text-sm font-semibold text-neutral-200 transition-all hover:bg-neutral-700"
+            >
+              Tentar Novamente
+            </button>
+          </div>
+        )}
+
       </div>
     </main>
   );
 }
+
+export default withAuth(CreateApplicationPage);

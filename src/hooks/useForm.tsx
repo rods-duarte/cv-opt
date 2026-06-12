@@ -79,13 +79,11 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     }, {} as any);
   });
   
-  // Alterado de um único erro para um objeto de erros
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const formId = useId();
 
   const setValue = useCallback((name: string, value: any) => {
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    // Opcional: Limpar o erro daquele campo assim que o usuário digita algo
     setFormErrors((prev) => {
       if (!prev[name]) return prev;
       const newErrors = { ...prev };
@@ -127,7 +125,6 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     return true;
   }, [fields, formValues]);
 
-  // Agora varre TODO o formulário e guarda TODOS os erros
   const handleValidation = useCallback(() => {
     const newErrors: FormErrors = {};
 

@@ -19,19 +19,18 @@ interface DataGridConfig<T> {
 
 export interface GridService<T> {
   data: T[];
+  totalItems: number;
   loading: boolean;
   page: number;
   pageSize: number;
   columns: Column<T>[];
   filters?: FilterOption<T>[];
-  fetchData: (
-    fetchCallback: (page: number, pageSize: number) => Promise<T[]>
-  ) => Promise<void>;
   handlePageChange: (newPage: number) => void;
   searchTerm: string;
   setSearchTerm: Dispatch<SetStateAction<string>>;
   appliedFilters: Partial<T>;
   pendingFilters: Partial<T>;
+  setData: Dispatch<SetStateAction<T[]>>;
   applyFilters: () => void;
   addFilter: (key: keyof T, value: any) => void;
 }
@@ -79,12 +78,9 @@ export default function useDataGrid<T>({
   const [pendingFilters, setPendingFilters] = useState<Partial<T>>({});
 
   useEffect(() => {
-    console.log("🚀 ~ useDataGrid ~ pendingFilters:", pendingFilters);
-  }, [pendingFilters]);
+    setData(initialData);
+  }, [initialData]);
 
-  useEffect(() => {
-    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters);
-  }, [appliedFilters]);
 
   const filteredData = useMemo(() => {
     let result = [...data];
@@ -140,20 +136,15 @@ export default function useDataGrid<T>({
     return result;
   }, [data, searchTerm, appliedFilters]);
 
-  const fetchData = useCallback(
-    async (fetchCallback: (page: number, pageSize: number) => Promise<T[]>) => {
-      setLoading(true);
-      try {
-        const result = await fetchCallback(page, pageSize);
-        setData(result);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [page, pageSize]
-  );
+  const paginatedData = useMemo(() => {
+    const startIndex = (page - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredData.slice(startIndex, endIndex);
+  }, [filteredData, page, pageSize]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, appliedFilters])
 
   const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage);
@@ -174,11 +165,12 @@ export default function useDataGrid<T>({
 
   const gridService = useMemo<GridService<T>>(
     () => ({
-      data: filteredData,
+      data: paginatedData,
+      totalItems: filteredData.length,
+      setData,
       loading,
       page,
       pageSize,
-      fetchData,
       handlePageChange,
       searchTerm,
       setSearchTerm,
@@ -190,18 +182,18 @@ export default function useDataGrid<T>({
       filters,
     }),
     [
-      filteredData,
-      loading,
+      paginatedData,
+      filteredData.length,
       page,
       pageSize,
-      fetchData,
       handlePageChange,
       searchTerm,
-      setSearchTerm,
       appliedFilters,
       pendingFilters,
       applyFilters,
       addFilter,
+      columns,
+      filters,
     ]
   );
 

@@ -5,7 +5,7 @@ import {
   DocumentTextIcon,
   ClockIcon,
   CheckBadgeIcon,
-  PlusIcon
+  PlusIcon,
 } from "@heroicons/react/24/outline";
 
 import Counter from "@/components/Counter";
@@ -13,6 +13,27 @@ import DataGrid from "@/components/DataGrid";
 import { FilterOption } from "@/components/DataGridFilter";
 import useDataGrid, { Column, ColumnType } from "@/hooks/useDataGrid";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import jobApplicationService from "@/api/services/jobApplicationService";
+import withAuth from "@/components/withAuth";
+
+interface JobApplication {
+  id: number;
+  resume_id: number;
+  user_id: number;
+  company_name: string | null;
+  job_title: string | null;
+  required_skills: string[] | null;
+  preferred_skills: string[] | null;
+  location: string | null;
+  experience_level: string | null;
+  employment_type: string | null;
+  description: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  resume: Resume;
+}
 
 interface Resume {
   id: number;
@@ -20,16 +41,16 @@ interface Resume {
   company: string;
   description: string;
   status: string;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
   fileUrl: string;
   fileName: string;
 }
 
-const columns: Column<Resume>[] = [
+const columns: Column<JobApplication>[] = [
   { key: "id", label: "ID", type: ColumnType.TEXT },
-  { key: "title", label: "Título", type: ColumnType.TEXT },
-  { key: "company", label: "Empresa", type: ColumnType.TEXT },
+  { key: "job_title", label: "Título", type: ColumnType.TEXT },
+  { key: "company_name", label: "Empresa", type: ColumnType.TEXT },
   { key: "description", label: "Descrição", type: ColumnType.TEXT },
   {
     key: "status",
@@ -41,69 +62,54 @@ const columns: Column<Resume>[] = [
       { value: "failed", color: "red" },
     ],
   },
-  { key: "createdAt", label: "Criado em", type: ColumnType.DATE },
-  { key: "updatedAt", label: "Atualizado em", type: ColumnType.DATE },
-  { key: "fileName", label: "Arquivo", type: ColumnType.TEXT },
+  { key: "created_at", label: "Criado em", type: ColumnType.DATE },
+  { key: "updated_at", label: "Atualizado em", type: ColumnType.DATE },
 ];
 
-const resumes: Resume[] = [
-  {
-    id: 1,
-    title: "Software Engineer",
-    company: "Tech Company",
-    description: "Currículo otimizado para vagas de engenharia.",
-    status: "ongoing",
-    createdAt: "2025-10-01T00:00:00.000Z",
-    updatedAt: "2025-10-05T00:00:00.000Z",
-    fileUrl: "https://example.com/resume1.pdf",
-    fileName: "resume1.pdf",
-  },
-  {
-    id: 2,
-    title: "Data Scientist",
-    company: "Data Corp",
-    description: "Focado em ciência de dados e machine learning.",
-    status: "completed",
-    createdAt: "2025-09-15T00:00:00.000Z",
-    updatedAt: "2025-09-20T00:00:00.000Z",
-    fileUrl: "https://example.com/resume2.pdf",
-    fileName: "resume2.pdf",
-  },
-  {
-    id: 3,
-    title: "Product Manager",
-    company: "Product Inc",
-    description: "Currículo voltado para liderança de produto.",
-    status: "failed",
-    createdAt: "2025-08-10",
-    updatedAt: "2025-08-15",
-    fileUrl: "https://example.com/resume3.pdf",
-    fileName: "resume3.pdf",
-  },
-];
-
-const filters: FilterOption<Resume>[] = [
-  { columnKey: "company", type: "select" },
+const filters: FilterOption<JobApplication>[] = [
+  { columnKey: "company_name", type: "select" },
   { columnKey: "status", type: "select" },
-  { columnKey: "createdAt", type: "date" },
+  { columnKey: "created_at", type: "date" },
 ];
 
-export default function Dashboard() {
+function Dashboard() {
   const { user } = useAuth();
-  const grid = useDataGrid({ initialData: resumes, columns, filters });
+  const [applications, setApplications] = useState<JobApplication[]>([]);
+  const grid = useDataGrid({ initialData: applications, columns, filters });
+
+  useEffect(() => {
+    jobApplicationService
+      .getJobApplications()
+      .then((response) => {
+        const formattedData = response.data.map((app: any) => ({
+          ...app,
+          status: app.status || "ongoing",
+        }));
+        console.log("🚀 ~ Dashboard ~ formattedData:", formattedData)
+
+        setApplications(formattedData);
+
+        grid.setData(formattedData);
+        console.log(`Aplicações recebidas: ${JSON.stringify(formattedData)}`);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar aplicações: ", error);
+      });
+  }, []);
 
   return (
     <main className="min-h-screen w-full bg-neutral-950 px-4 pt-24 pb-20">
-      
       <div className="mx-auto w-full max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-        
         <header className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-neutral-100">
               Dashboard
             </h1>
             <p className="mt-1 text-sm font-light text-neutral-400">
-              Bem-vindo(a) de volta, <span className="font-medium text-neutral-300">{user?.email || "Visitante"}</span>
+              Bem-vindo(a) de volta,{" "}
+              <span className="font-medium text-neutral-300">
+                {user?.email || "Visitante"}
+              </span>
             </p>
           </div>
 
@@ -123,7 +129,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Counter
               title={"Total de Currículos"}
-              count={resumes.length}
+              count={applications.length}
               icon={<DocumentTextIcon className="h-6 w-6 text-neutral-400" />}
             />
             <Counter
@@ -141,7 +147,6 @@ export default function Dashboard() {
 
         <section className="rounded-2xl border border-neutral-800/60 bg-neutral-900/40 p-1 backdrop-blur-xl shadow-2xl">
           <div className="flex flex-col rounded-xl bg-neutral-950/50 p-5 sm:p-7">
-            
             <div className="mb-6">
               <h2 className="text-lg font-semibold text-neutral-200">
                 Aplicações Recentes
@@ -154,11 +159,11 @@ export default function Dashboard() {
             <div className="w-full overflow-hidden">
               <DataGrid gridService={grid} />
             </div>
-            
           </div>
         </section>
-
       </div>
     </main>
   );
 }
+
+export default withAuth(Dashboard);

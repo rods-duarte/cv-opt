@@ -27,6 +27,10 @@ class JobApplicationsService:
         self.client = client
         self.model = MODEL
 
+    async def get_applications_by_user_id(self, user_id: int):
+        applications = await self.job_applications_repository.get_applications_by_user_id(user_id)
+        return applications
+
     async def extract_job_data_with_ai(self, job_description: str) -> dict:
         prompt = f"""
         Analise o texto da vaga a seguir e retorne um JSON estritamente no formato solicitado.

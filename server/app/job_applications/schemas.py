@@ -1,6 +1,8 @@
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
+from typing import Optional
+from datetime import datetime
 
+from app.resumes.schemas import ResumeSchema
 class JobApplication(BaseModel):
     id: Optional[int] = None
     resume_id: Optional[int] = None
@@ -13,3 +15,7 @@ class JobApplication(BaseModel):
     experience_level: Optional[str] = None
     employment_type: Optional[str] = None
     description: Optional[str] = None
+    resume: Optional[ResumeSchema] = None
+
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

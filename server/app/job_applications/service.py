@@ -1,125 +1,177 @@
-import os
-import json
-from google import genai
-from google.genai import types
+import logging
+from typing import Optional
 from app.auth.security import AuthenticatedUser
 from app.resumes.service import ResumesService
 from app.resumes.repository import ResumesRepository
+from app.agents.job_extractor import extract_job_data
 from app.job_applications.repository import JobApplicationsRepository
 from app.profiles.schemas import ProfileSchema
-import asyncio
-import logging
-
-from app.exceptions import AIGenerationError, DatabaseOperationError
-from app.job_applications.schemas import JobApplication
-
-client = genai.Client()
+from app.exceptions import DatabaseOperationError
+from app.job_applications.schemas import AIInsights, JobApplication, UpdateJobApplication
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-MODEL = "gemini-2.5-flash"
 
 class JobApplicationsService:
     def __init__(self, job_applications_repository: JobApplicationsRepository, resumes_repository: ResumesRepository, resumes_service: ResumesService):
         self.resumes_repository = resumes_repository
         self.job_applications_repository = job_applications_repository
         self.resumes_service = resumes_service
-        self.client = client
-        self.model = MODEL
 
     async def get_applications_by_user_id(self, user_id: int):
         applications = await self.job_applications_repository.get_applications_by_user_id(user_id)
         return applications
+    
+    async def get_application_by_id_and_user(self, application_id: int, user_id: int):
+        application = await self.job_applications_repository.get_application_by_id_and_user(application_id, user_id)
+        return application
 
-    async def extract_job_data_with_ai(self, job_description: str) -> dict:
-        prompt = f"""
-        Analise o texto da vaga a seguir e retorne um JSON estritamente no formato solicitado.
-        Extraia as seguintes chaves: 'company_name', 'job_title', 'required_skills', 'preferred_skills', 'experience_level', 'location', 'employment_type', 'description'.
+    async def update_application(self, application_id: int, user_id: int, job_application_data: UpdateJobApplication):
+        existing_application = await self.job_applications_repository.get_application_by_id_and_user(application_id, user_id)
+        if not existing_application:
+            return None
 
-        REGRAS DE FORMATAÇÃO:
-        1.  'required_skills': Lista de habilidades técnicas ou comportamentais explicitamente obrigatórias.
-        2.  'preferred_skills': Lista de habilidades "desejáveis", "diferenciais" ou "nice to have".
-        3.  'experience_level': Deve ser um dos seguintes: "Estágio", "Júnior", "Pleno", "Sênior", "Especialista" ou "Não especificado".
-        4.  'location': Deve ser um objeto com as chaves 'type' (use "Remote", "Hybrid" ou "Onsite"), 'city' (string) e 'state' (string, sigla com 2 letras). Se não for especificado, use 'type': 'Não especificado'.
-        5.  'employment_type': Deve ser um dos seguintes: "Período Integral", "Meio Período", "Contrato", "PJ" ou "Não especificado".
-        6.  'description': Resuma a descrição da vaga em até 300 caracteres. Se não for especificado, use uma string vazia.
-        7.  Se qualquer campo (exceto 'location.type') não for encontrado no texto, seu valor deve ser `null`.
+        if job_application_data.resume is not None and existing_application.resume_id is not None:
+            await self.resumes_repository.update_resume(existing_application.resume_id, job_application_data.resume)
 
-        Texto da vaga: {job_description}
-        """
+        updated_application = await self.job_applications_repository.update_application(application_id, user_id, job_application_data)
+        return updated_application
 
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema={
-                "type": "object",
-                "properties": {
-                    "company_name": {"type": "string"},
-                    "job_title": {"type": "string"},
-                    "required_skills": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    },
-                    "preferred_skills": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    },
-                    "experience_level": {"type": "string", "nullable": True},
-                    "location": {"type": "string", "nullable": True},
-                    "employment_type": {"type": "string", "nullable": True},
-                    "description": {"type": "string", "nullable": True}
-                },
-                "required": ["company_name", "job_title", "required_skills"]
-            }
-        )
+    async def delete_application(self, application_id: int, user_id: int) -> bool:
+        return await self.job_applications_repository.delete_application(application_id, user_id)
 
-        try:
-            response = await asyncio.to_thread(client.models.generate_content,
-                model=MODEL,
-                contents=prompt,
-                config=config
-            )
-            data = json.loads(response.text)
-            return data
-        except json.JSONDecodeError as json_err:
-            print("JSON decoding error:", json_err)
-            print("Raw text from AI:", response.text)
-            raise AIGenerationError("Bad response format from AI service.")
-        except Exception as e:
-            print(f"Error during AI processing: {e}")
-            raise AIGenerationError(f"AI service is currently unavailable. Please try again later.\n Error: {e}")
+    async def extract_job_data_with_ai(self, job_description: str):
+        return await extract_job_data(job_description)
 
     async def create_new_application(self, current_user: AuthenticatedUser, job_description: str, profile_data: ProfileSchema):
-        job_data_dict = await self.extract_job_data_with_ai(job_description)
-        optimize_resume = await self.resumes_service.improve_resume_with_ai(profile_data, job_data_dict)
+        logging.info("Starting job application creation process for user: %s", current_user.id)
+        extracted_job, extractor_meta = await self.extract_job_data_with_ai(job_description)
+        job_data_dict = extracted_job.model_dump()
 
-        print("Optimized Resume Data:", optimize_resume)
+        tailor_result = await self.resumes_service.improve_resume_with_ai(
+            profile_data=profile_data,
+            job_data=job_data_dict,
+            raw_job_description=job_description,
+            language=extracted_job.language,
+        )
+        optimize_resume = tailor_result.resume
+
+        if not optimize_resume.name:
+            optimize_resume.name = profile_data.name
+        if not optimize_resume.email:
+            optimize_resume.email = profile_data.email
 
         new_resume = await self.resumes_repository.create_resume(user_id=current_user.id, resume_data=optimize_resume)
 
-        if (not new_resume):
+        if not new_resume or new_resume.id is None:
             raise DatabaseOperationError("Failed to save the optimized resume to the database.")
-        
-        logging.info(f"New resume created with ID: {new_resume.id} for user ID: {current_user.id}")
-        
+
+        logging.info("New resume created with ID: %s for user ID: %s", new_resume.id, current_user.id)
+
         job_application_object = JobApplication.model_validate(job_data_dict)
 
-        logging.info(f"Creating job application for user ID: {current_user.id} with job title: {job_application_object.job_title}")
-        logging.info(f"Job Application Data: {job_application_object.model_dump(mode='json')}")
-        
         new_application = await self.job_applications_repository.create_job_application(
             user_id=current_user.id,
             job_data=job_application_object,
             resume_id=new_resume.id
         )
 
-        if (not new_application):
+        if not new_application or new_application.id is None:
             raise DatabaseOperationError("Failed to save the job application to the database.")
-        
+
+        insights_payload = {
+            "match_score": tailor_result.match_score,
+            "matched_skills": tailor_result.matched_skills,
+            "missing_skills": tailor_result.missing_skills,
+            "tailoring_notes": tailor_result.tailoring_notes,
+            "usage": {
+                "extractor": extractor_meta.get("usage", {}),
+                "tailor": tailor_result.usage,
+            },
+        }
+        await self.job_applications_repository.log_ia_interaction(
+            user_id=current_user.id,
+            application_id=new_application.id,
+            resume_id=new_resume.id,
+            prompt=tailor_result.prompt,
+            response_payload=insights_payload,
+            model_used=tailor_result.model_used,
+        )
+
+        new_application.ai_insights = AIInsights(
+            match_score=tailor_result.match_score,
+            matched_skills=tailor_result.matched_skills,
+            missing_skills=tailor_result.missing_skills,
+            tailoring_notes=tailor_result.tailoring_notes,
+            usage=insights_payload["usage"],
+            model_used=tailor_result.model_used,
+        )
+
         return {
             "message": "Job application created successfully",
             "original_job_application": job_data_dict,
             "job_application": new_application.model_dump(mode="json"),
             "profile": profile_data.model_dump(mode="json"),
-            "optimized_resume": new_resume.model_dump(mode="json")
+            "optimized_resume": new_resume.model_dump(mode="json"),
+            "ai_insights": new_application.ai_insights.model_dump(mode="json"),
         }
+
+    async def reoptimize_application(
+        self,
+        current_user: AuthenticatedUser,
+        application_id: int,
+        profile_data: ProfileSchema,
+        instructions: Optional[str] = None,
+        language: Optional[str] = None,
+    ):
+        existing = await self.job_applications_repository.get_application_by_id_and_user(
+            application_id, current_user.id
+        )
+        if not existing or existing.resume_id is None:
+            return None
+
+        job_data = {
+            "company_name": existing.company_name,
+            "job_title": existing.job_title,
+            "required_skills": existing.required_skills or [],
+            "preferred_skills": existing.preferred_skills or [],
+            "experience_level": existing.experience_level,
+            "employment_type": existing.employment_type,
+            "location": existing.location,
+            "description": existing.description or "",
+        }
+
+        tailor_result = await self.resumes_service.improve_resume_with_ai(
+            profile_data=profile_data,
+            job_data=job_data,
+            raw_job_description=existing.description,
+            user_instructions=instructions,
+            language=language,
+        )
+
+        updated_resume = await self.resumes_repository.update_resume(
+            existing.resume_id, tailor_result.resume
+        )
+        if not updated_resume:
+            raise DatabaseOperationError("Failed to update the optimized resume.")
+
+        insights_payload = {
+            "match_score": tailor_result.match_score,
+            "matched_skills": tailor_result.matched_skills,
+            "missing_skills": tailor_result.missing_skills,
+            "tailoring_notes": tailor_result.tailoring_notes,
+            "usage": {"tailor": tailor_result.usage},
+        }
+        await self.job_applications_repository.log_ia_interaction(
+            user_id=current_user.id,
+            application_id=application_id,
+            resume_id=existing.resume_id,
+            prompt=tailor_result.prompt,
+            response_payload=insights_payload,
+            model_used=tailor_result.model_used,
+        )
+
+        return await self.job_applications_repository.get_application_by_id_and_user(
+            application_id, current_user.id
+        )
 

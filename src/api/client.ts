@@ -27,21 +27,38 @@ const processQueue = (error: AxiosError | Error | null, token: string | null = n
     failedQueue = [];
 }
 
+const PUBLIC_PATHS = ['/', '/signin', '/signup', '/session-expired'];
+
+const redirectToSignInIfNeeded = () => {
+    if (typeof window === 'undefined') return;
+    if (PUBLIC_PATHS.includes(window.location.pathname)) return;
+
+    const hadActiveSession = localStorage.getItem('@app:session') === 'active';
+    if (hadActiveSession) {
+        localStorage.removeItem('@app:session');
+        window.location.href = `/session-expired?redirect=${encodeURIComponent(window.location.pathname)}`;
+    } else {
+        window.location.href = '/signin';
+    }
+};
+
 apiClient.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
+        if (!originalRequest) {
+            return Promise.reject(error);
+        }
+
         const loginEndpoint = apiConfig.endpoints.auth + '/token';
         const refreshEndpoint = apiConfig.endpoints.auth + '/refresh';
+        const meEndpoint = apiConfig.endpoints.auth + '/me';
 
-        if (error.response?.status ==- 401 && originalRequest.url !== loginEndpoint && !originalRequest._retry) {
+        if (originalRequest.url === refreshEndpoint) {
+            return Promise.reject(error);
+        }
 
-            if (originalRequest.url === refreshEndpoint) {
-                console.error('Refresh token expired! Redirecting to login.');
-                window.location.href = '/signin';
-                return Promise.reject(error);
-            }
-
+        if (error.response?.status === 401 && originalRequest.url !== loginEndpoint && !originalRequest._retry) {
             if (isRefreshing) {
                 return new Promise<string | null>((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
@@ -49,7 +66,7 @@ apiClient.interceptors.response.use(
                     return apiClient(originalRequest);
                 }).catch(err => {
                     return Promise.reject(err);
-                })
+                });
             }
 
             originalRequest._retry = true;
@@ -63,8 +80,9 @@ apiClient.interceptors.response.use(
                 return apiClient(originalRequest);
             } catch (err) {
                 processQueue(err as AxiosError, null);
-                console.error('Failed to refresh token! Redirecting to login.');
-                window.location.href = '/signin';
+                if (originalRequest.url !== meEndpoint) {
+                    redirectToSignInIfNeeded();
+                }
                 return Promise.reject(err);
             } finally {
                 isRefreshing = false;

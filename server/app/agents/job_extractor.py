@@ -1,0 +1,164 @@
+from typing import Any, Dict, List, Literal, Optional, Tuple
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic_ai import Agent
+from pydantic_ai.usage import UsageLimits
+
+from app.exceptions import AIGenerationError
+from .constants import EXTRACTOR_MODEL
+
+
+class ExtractedJob(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    company_name: Optional[str] = Field(
+        default=None,
+        description="Hiring company name if explicitly mentioned, otherwise null.",
+    )
+    job_title: Optional[str] = Field(
+        default=None,
+        description="Job title / role name as stated in the posting.",
+    )
+    required_skills: List[str] = Field(
+        default_factory=list,
+        description="Mandatory technical and functional skills explicitly required.",
+    )
+    preferred_skills: List[str] = Field(
+        default_factory=list,
+        description="Nice-to-have / differential skills mentioned as optional.",
+    )
+    responsibilities: List[str] = Field(
+        default_factory=list,
+        description="Up to 6 concise key responsibilities of the role.",
+    )
+    ats_keywords: List[str] = Field(
+        default_factory=list,
+        description="Important domain, methodology, architecture, or ATS keywords beyond hard skills.",
+    )
+    experience_level: Literal[
+        "Estagio",
+        "Junior",
+        "Pleno",
+        "Senior",
+        "Especialista",
+        "Lideranca",
+        "Não especificado",
+    ] = Field(
+        default="Não especificado",
+        description="Seniority level inferred only from explicit cues in the posting.",
+    )
+    work_model: Literal["Remoto", "Híbrido", "Presencial", "Não especificado"] = Field(
+        default="Não especificado",
+        description="Work modality (remote, hybrid, or on-site).",
+    )
+    location: Optional[str] = Field(
+        default=None,
+        description="City/state/country if mentioned, otherwise null.",
+    )
+    employment_type: Literal[
+        "CLT", "PJ", "Estágio", "Freelancer", "Não especificado"
+    ] = Field(
+        default="Não especificado",
+        description="Contract type if stated.",
+    )
+    language: Literal["pt-BR", "en-US", "es"] = Field(
+        default="pt-BR",
+        description="Primary language of the job posting.",
+    )
+    description: str = Field(
+        default="",
+        description="Clean 2-sentence summary of the role for dashboard preview (max 300 chars).",
+    )
+
+    @field_validator("company_name", "job_title", "location", mode="after")
+    @classmethod
+    def handle_empty_strings(cls, value: Optional[str], info: ValidationInfo) -> str:
+        """Fallback for None, whitespace-only strings, or stringified nulls."""
+        if (
+            not value
+            or not value.strip()
+            or value.lower() in ["null", "none", "não informado", "not specified"]
+        ):
+            defaults = {
+                "company_name": "Empresa não especificada",
+                "job_title": "Título não especificado",
+                "location": "Local não informado",
+            }
+            return defaults.get(info.field_name or "", "Não informado")
+        return value
+
+    @field_validator(
+        "required_skills",
+        "preferred_skills",
+        "responsibilities",
+        "ats_keywords",
+        mode="before",
+    )
+    @classmethod
+    def sanitize_string_list(cls, value: Any) -> List[str]:
+        """Converts comma/newline separated strings into clean deduplicated lists."""
+        raw_list: List[str] = []
+
+        if isinstance(value, str):
+            separator = "\n" if "\n" in value else ","
+            raw_list = [item.strip(" -•\t") for item in value.split(separator) if item.strip(" -•\t")]
+        elif isinstance(value, list):
+            raw_list = [str(item).strip() for item in value if item and str(item).strip()]
+
+        return list(dict.fromkeys(raw_list))
+
+    @field_validator("description", mode="after")
+    @classmethod
+    def truncate_description(cls, value: str) -> str:
+        if not value:
+            return ""
+        return value[:297] + "..." if len(value) > 300 else value
+
+
+job_extractor_agent = Agent(
+    EXTRACTOR_MODEL,
+    output_type=ExtractedJob,
+    retries=2,
+    model_settings={"temperature": 0.0},
+    system_prompt=(
+        "You are a precise HR job posting parser. Extract structured data strictly from the raw job description.\n\n"
+        "RULES:\n"
+        "1. ZERO HALLUCINATION: Never invent facts. Return null when company or location is missing.\n"
+        "2. SKILL SEPARATION: Separate mandatory skills ('required_skills') from bonuses ('preferred_skills').\n"
+        "3. ATS KEYWORDS & RESPONSIBILITIES: Capture up to 6 concise responsibilities and key ATS/domain terms.\n"
+        "4. SENIORITY: Map students to 'Estagio'; leadership/management to 'Lideranca'; staff/principal to 'Especialista'; "
+        "architecture/mentoring to 'Senior'; otherwise use explicit level or 'Não especificado'.\n"
+        "5. LANGUAGE: Detect the primary language of the job posting ('pt-BR', 'en-US', or 'es').\n"
+        "6. CONCISE SUMMARY: Write 'description' as a clean 2-sentence summary in the posting's language."
+    ),
+)
+
+
+def _extract_usage_dict(result: Any) -> Dict[str, Any]:
+    try:
+        usage = result.usage()
+        return {
+            "requests": getattr(usage, "requests", 0),
+            "input_tokens": getattr(usage, "input_tokens", None) or getattr(usage, "request_tokens", 0),
+            "output_tokens": getattr(usage, "output_tokens", None) or getattr(usage, "response_tokens", 0),
+            "total_tokens": getattr(usage, "total_tokens", 0),
+        }
+    except Exception:
+        return {}
+
+
+async def extract_job_data(job_description: str) -> Tuple[ExtractedJob, Dict[str, Any]]:
+    sanitized = " ".join(job_description.split())[:8000]
+    prompt = f"Texto da vaga:\n{sanitized}"
+    try:
+        result = await job_extractor_agent.run(
+            prompt,
+            usage_limits=UsageLimits(request_limit=4),
+        )
+        return result.output, {
+            "model_used": EXTRACTOR_MODEL,
+            "usage": _extract_usage_dict(result),
+        }
+    except Exception as e:
+        raise AIGenerationError(
+            f"AI service is currently unavailable. Please try again later. Error: {e}"
+        )

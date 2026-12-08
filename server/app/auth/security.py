@@ -14,17 +14,22 @@ def get_current_user(request: Request):
 
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
-    
 
-    print(f"Decoding token: {token}")
+    jwt_secret = os.getenv("JWT_SECRET")
+    if not jwt_secret:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="JWT configuration error")
+
     try:
-        payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
-        user_id: str = payload.get("user_id")
-        user_email: str = payload.get("user_email")
+        payload = jwt.decode(token, jwt_secret, algorithms=["HS256"])
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+
+        user_id = payload.get("user_id")
+        user_email = payload.get("user_email")
 
         if user_id is None or user_email is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
-        
+
         return AuthenticatedUser(id=int(user_id), email=user_email)
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication credentials")

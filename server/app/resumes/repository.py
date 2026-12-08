@@ -30,6 +30,18 @@ class ResumesRepository:
             return None
         
         return self._prisma_to_pydantic(resume_record)
+
+    async def update_resume(self, resume_id: int, resume_data: ResumeSchema) -> Optional[ResumeSchema]:
+        existing = await self.prisma.resume.find_unique(where={"id": resume_id})
+        if not existing:
+            return None
+
+        data_to_save = self._pydantic_to_prisma(resume_data)
+        updated_record = await self.prisma.resume.update(
+            where={"id": resume_id},
+            data=data_to_save
+        )
+        return self._prisma_to_pydantic(updated_record)
     
     def _pydantic_to_prisma(self, resume_data: ResumeSchema) -> Dict[str, Any]:
         json_str = resume_data.model_dump_json(exclude={'id', 'created_at', 'updated_at', 'user_id'})
@@ -47,8 +59,8 @@ class ResumesRepository:
             return Json(value)
 
         return {
-            "name": db_data.get('name'),
-            "email": db_data.get('email'),
+            "name": db_data.get('name') or "",
+            "email": db_data.get('email') or "",
             "phone": db_data.get('phone'),
             "summary": db_data.get('summary'),
             "github": db_data.get('github'),

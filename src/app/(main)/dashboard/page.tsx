@@ -16,36 +16,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import jobApplicationService from "@/api/services/jobApplicationService";
 import withAuth from "@/components/withAuth";
-
-interface JobApplication {
-  id: number;
-  resume_id: number;
-  user_id: number;
-  company_name: string | null;
-  job_title: string | null;
-  required_skills: string[] | null;
-  preferred_skills: string[] | null;
-  location: string | null;
-  experience_level: string | null;
-  employment_type: string | null;
-  description: string | null;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  resume: Resume;
-}
-
-interface Resume {
-  id: number;
-  title: string;
-  company: string;
-  description: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  fileUrl: string;
-  fileName: string;
-}
+import { JobApplication } from "@/types/models";
+import { useRouter } from "next/navigation";
 
 const columns: Column<JobApplication>[] = [
   { key: "id", label: "ID", type: ColumnType.TEXT },
@@ -57,6 +29,7 @@ const columns: Column<JobApplication>[] = [
     label: "Status",
     type: ColumnType.CHOICE,
     options: [
+      { value: "sent", color: "blue" },
       { value: "ongoing", color: "yellow" },
       { value: "completed", color: "green" },
       { value: "failed", color: "red" },
@@ -74,27 +47,26 @@ const filters: FilterOption<JobApplication>[] = [
 
 function Dashboard() {
   const { user } = useAuth();
+  const router = useRouter();
   const [applications, setApplications] = useState<JobApplication[]>([]);
-  const grid = useDataGrid({ initialData: applications, columns, filters });
+  const grid = useDataGrid({ initialData: applications, columns, filters, onRowClick: (row) => router.push(`/job-applications/${row.id}`) });
 
   useEffect(() => {
     jobApplicationService
       .getJobApplications()
       .then((response) => {
-        const formattedData = response.data.map((app: any) => ({
+        const formattedData: JobApplication[] = response.data.map((app: JobApplication) => ({
           ...app,
-          status: app.status || "ongoing",
+          status: app.status || "sent",
         }));
-        console.log("🚀 ~ Dashboard ~ formattedData:", formattedData)
 
         setApplications(formattedData);
-
         grid.setData(formattedData);
-        console.log(`Aplicações recebidas: ${JSON.stringify(formattedData)}`);
       })
       .catch((error) => {
         console.error("Erro ao buscar aplicações: ", error);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -152,7 +124,7 @@ function Dashboard() {
                 Aplicações Recentes
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
-                Gerencie suas canditaturas.
+                Gerencie suas candidaturas.
               </p>
             </div>
 

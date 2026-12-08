@@ -11,11 +11,12 @@ interface Props<T> {
   value: any;
   error?: string;
   formErrors?: Record<string, string>;
+  canEdit: boolean;
   onChange: (name: string, value: any) => void;
 }
 
 function FieldRenderer<T>(props: Props<T>) {
-  const { formId, field, onChange, error, formErrors, value } = props;
+  const { formId, field, onChange, error, formErrors, value, canEdit } = props;
   
   switch (field.type) {
     case "email":
@@ -33,6 +34,7 @@ function FieldRenderer<T>(props: Props<T>) {
           error={error}
           type={field.type}
           placeholder={field.placeholder}
+          canEdit={canEdit}
         />
       );
     case "longtext":
@@ -46,6 +48,7 @@ function FieldRenderer<T>(props: Props<T>) {
           required={field.required}
           error={error}
           placeholder={field.placeholder}
+          canEdit={canEdit}
         />
       );
     case "tags":
@@ -58,6 +61,7 @@ function FieldRenderer<T>(props: Props<T>) {
           onChange={onChange}
           error={error}
           placeholder={field.placeholder}
+          canEdit={canEdit}
         />
       );
     case "repeat":
@@ -74,6 +78,7 @@ function FieldRenderer<T>(props: Props<T>) {
           min={field.minItems}
           max={field.maxItems}
           itemLabel={field.itemLabel}
+          canEdit={canEdit}
         />
       );
     default:

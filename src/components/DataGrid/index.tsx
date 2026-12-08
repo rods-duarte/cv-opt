@@ -17,6 +17,7 @@ export default function DataGrid<T>({ gridService }: Readonly<Props<T>>) {
     applyFilters,
     columns,
     filters,
+    onRowClick
   } = gridService;
 
   return (
@@ -33,7 +34,7 @@ export default function DataGrid<T>({ gridService }: Readonly<Props<T>>) {
       />
 
       {/* Data Grid Section */}
-      <DataGridTable columns={columns} data={data} searchTerm={searchTerm} />
+      <DataGridTable columns={columns} data={data} searchTerm={searchTerm} onRowClick={onRowClick} />
     </div>
   );
 }

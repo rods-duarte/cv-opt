@@ -5,12 +5,14 @@ interface Props<T> {
   columns: GridService<T>["columns"];
   data: GridService<T>["data"];
   searchTerm: string;
+  onRowClick?: (row: T) => void;
 }
 
 export default function DataGridTable<T>({
   columns,
   data,
   searchTerm,
+  onRowClick
 }: Readonly<Props<T>>) {
   if (data?.length === 0) {
     return (
@@ -42,7 +44,8 @@ export default function DataGridTable<T>({
           {data.map((row, rowIndex) => (
             <tr
               key={rowIndex}
-              className="transition-colors hover:bg-neutral-800/30"
+              className={`transition-colors hover:bg-neutral-800/30 ${onRowClick ? "cursor-pointer" : ""}`}
+              onClick={() => onRowClick && onRowClick(row)}
             >
               {columns.map((col) => {
                 let customStyle = "text-neutral-300"; // Cor padrão do texto
@@ -64,9 +67,20 @@ export default function DataGridTable<T>({
 
                 // Formatação de Data
                 if (col.type === ColumnType.DATE) {
-                  const dateValue = new Date(String(row[col.key]));
+                  const rawDate = row[col.key];
+                  if (!rawDate) {
+                    return (
+                      <DataGridCell
+                        key={String(col.key)}
+                        value="-"
+                        searchTerm={searchTerm}
+                        className="text-neutral-500 font-medium"
+                      />
+                    );
+                  }
+                  const dateValue = new Date(String(rawDate));
                   const formattedDate = isNaN(dateValue.getTime())
-                    ? "Data Inválida"
+                    ? "-"
                     : dateValue.toLocaleDateString("pt-BR", {
                         day: "2-digit",
                         month: "2-digit",
@@ -83,11 +97,17 @@ export default function DataGridTable<T>({
                     />
                   );
                 }
-                
+
+                const rawValue = row[col.key];
+                const displayValue =
+                  rawValue === null || rawValue === undefined || rawValue === ""
+                    ? "-"
+                    : String(rawValue);
+
                 return (
                   <DataGridCell
                     key={String(col.key)}
-                    value={String(row[col.key])}
+                    value={displayValue}
                     searchTerm={searchTerm}
                     className={customStyle}
                   />

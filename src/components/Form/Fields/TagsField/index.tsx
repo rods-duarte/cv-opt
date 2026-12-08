@@ -9,6 +9,7 @@ interface TagsFieldProps {
   error?: string;
   placeholder?: string;
   onChange: (name: string, value: string[]) => void;
+  canEdit: boolean;
 }
 
 export default function TagsField({
@@ -19,26 +20,32 @@ export default function TagsField({
   value = [],
   error,
   onChange,
+  canEdit
 }: Readonly<TagsFieldProps>) {
   const [inputValue, setInputValue] = useState("");
   const htmlId = `${formId}-${id}`;
   const hasError = !!error;
+  const tags: string[] = Array.isArray(value)
+    ? value
+    : typeof value === "string" && (value as string).trim()
+      ? (value as string).split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim() !== "") {
       e.preventDefault();
       const normalized = inputValue.trim().toLowerCase().replace(/\s+/g, " ");
-      if (value.includes(normalized)) {
+      if (tags.includes(normalized)) {
         setInputValue("");
         return;
       }
-      onChange(id, [...value, normalized]);
+      onChange(id, [...tags, normalized]);
       setInputValue("");
     }
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    onChange(id, value.filter((tag) => tag !== tagToRemove));
+    onChange(id, tags.filter((tag) => tag !== tagToRemove));
   };
 
   return (
@@ -52,14 +59,17 @@ export default function TagsField({
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder || "Digite e pressione Enter..."}
-        className={`w-full h-11 px-4 rounded-xl bg-neutral-900 text-neutral-100 placeholder-neutral-600 border text-sm font-medium transition-all duration-200 outline-none focus:ring-4 ${hasError ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/10" : "border-neutral-800 hover:border-neutral-700 focus:border-sky-500 focus:ring-sky-500/10"}`}
+        disabled={!canEdit}
+        className={`w-full h-11 px-4 rounded-xl bg-neutral-900 text-neutral-100 placeholder-neutral-600 border text-sm font-medium transition-all duration-200 outline-none focus:ring-4 ${hasError ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/10" : "border-neutral-800 hover:border-neutral-700 focus:border-sky-500 focus:ring-sky-500/10"}
+          ${!canEdit && "cursor-not-allowed opacity-80"}
+          `}
       />
-      {(Array.isArray(value) ? value : []).length > 0 && (
+      {tags.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-2.5 p-2 rounded-xl bg-neutral-950/40 border border-neutral-800/60">
-          {(Array.isArray(value) ? value : []).map((item) => (
+          {tags.map((item) => (
             <span key={item} className="flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 text-xs font-semibold uppercase tracking-wider">
               {item}
-              <button type="button" onClick={() => handleRemoveTag(item)} className="rounded-md p-0.5 hover:bg-sky-500/20 text-sky-400/70 hover:text-sky-400 transition-colors cursor-pointer">
+              <button type="button" onClick={() => handleRemoveTag(item)} className={`rounded-md p-0.5 hover:bg-sky-500/20 text-sky-400/70 hover:text-sky-400 transition-colors cursor-pointer ${canEdit ? "" : "hidden"}`}>
                 <XMarkIcon className="h-3.5 w-3.5" />
               </button>
             </span>

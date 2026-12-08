@@ -15,6 +15,7 @@ interface DataGridConfig<T> {
   initialData: T[];
   columns: Column<T>[];
   filters?: FilterOption<T>[];
+  onRowClick?: (row: T) => void;
 }
 
 export interface GridService<T> {
@@ -33,6 +34,7 @@ export interface GridService<T> {
   setData: Dispatch<SetStateAction<T[]>>;
   applyFilters: () => void;
   addFilter: (key: keyof T, value: any) => void;
+  onRowClick?: (row: T) => void;
 }
 
 export enum ColumnType {
@@ -67,6 +69,7 @@ export default function useDataGrid<T>({
   initialData,
   columns,
   filters,
+  onRowClick
 }: DataGridConfig<T>) {
   const [data, setData] = useState<T[]>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -180,6 +183,7 @@ export default function useDataGrid<T>({
       addFilter,
       columns,
       filters,
+      onRowClick
     }),
     [
       paginatedData,

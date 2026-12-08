@@ -6,57 +6,15 @@ import Spinner from "@/components/Spinner";
 import withAuth from "@/components/withAuth";
 import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
-import useForm, { FormField } from "@/hooks/useForm";
+import useForm, { FormField, FormStatus } from "@/hooks/useForm";
+import { ProfileExperienceItem, EducationItem, ProjectsItem, CoursesItem, UserData } from "@/types/models";
 import { useEffect, useState } from "react";
-
-interface UserData {
-    name: string;
-    email: string;
-    phone: string;
-    summary: string;
-    github: string;
-    location: string;
-    skills: string[];
-    experience: ExperienceItem[];
-    education: EducationItem[];
-    courses: CoursesItem[];
-    projects: ProjectsItem[];
-}
-
-interface ExperienceItem {
-    job_title: string;
-    company: string;
-    start_date: string;
-    end_date?: string;
-    description: string;
-}
-
-interface EducationItem {
-    institution: string;
-    degree: string;
-    period: string;
-    description?: string;
-}
-
-interface ProjectsItem {
-    name: string;
-    description: string;
-    technologies: string[];
-    url: string;
-}
-
-interface CoursesItem {
-    name: string;
-    institution: string;
-    period: string;
-    description?: string;
-}
 
 function UserPage() {
     const { user } = useAuth();
-    const { openErrorModal, closeModal, openLoadingModal, openModal } = useModal();
+    const { openErrorModal, openLoadingModal, openModal } = useModal();
 
-    const experienceItemFields: FormField<ExperienceItem>[] = [
+    const experienceItemFields: FormField<ProfileExperienceItem>[] = [
         { id: "job_title", label: "Job Title", type: "text", required: true, width: 6, placeholder: "Ex: Software Engineer" },
         { id: "company", label: "Company", type: "text", required: true, width: 6, placeholder: "Ex: Company Name" },
         { id: "start_date", label: "Start Date", type: "text", required: true, width: 6, placeholder: "Ex: 2020-01-01" },
@@ -93,8 +51,8 @@ function UserPage() {
         { id: "summary", label: "Professional Summary", type: "longtext", required: false, width: 12, placeholder: "Ex: Describe your professional background..." },
         { id: "github", label: "GitHub Profile", type: "text", required: false, autoComplete: "url", width: 12, placeholder: "Ex: https://github.com/user" },
         { id: "skills", label: "Skills", type: "tags", required: true, width: 12, placeholder: "Ex: JavaScript, React, Node.js" },
-        { id: "experience", label: "Experience", type: "repeat", required: false, width: 12, fields: experienceItemFields, minItems: 1, itemLabel: "Experience" },
-        { id: "education", label: "Education", type: "repeat", required: false, width: 12, fields: educationItemFields, minItems: 1, itemLabel: "Education" },
+        { id: "experience", label: "Experience", type: "repeat", required: false, width: 12, fields: experienceItemFields, itemLabel: "Experience" },
+        { id: "education", label: "Education", type: "repeat", required: false, width: 12, fields: educationItemFields, itemLabel: "Education" },
         { id: "courses", label: "Courses", type: "repeat", required: false, width: 12, fields: coursesItemFields, itemLabel: "Course" },
         { id: "projects", label: "Projects", type: "repeat", required: false, width: 12, fields: projectsItemFields, itemLabel: "Project" }
     ];
@@ -105,16 +63,14 @@ function UserPage() {
             try {
                 openLoadingModal();
                 await profileService.updateUserProfile(formValues);
+                userForm.setFormStatus(FormStatus.VIEW);
                 openModal("Profile updated successfully!");
-                
-                console.log("Updated User Data: ", formValues);
             } catch (error) {
                 console.error("Error updating user data: ", error);
                 openErrorModal("Error updating profile. Please try again later.");
             }
         }
     });
-    console.log("🚀 ~ UserPage ~ userForm:", userForm)
 
     const [isFetching, setIsFetching] = useState(false);
     useEffect(() => {
@@ -126,11 +82,13 @@ function UserPage() {
                     userForm.setFormValues(data);
                 } else {
                     userForm.setValue("email", user.email);
+                    userForm.setFormStatus(FormStatus.EDIT);
                 }
             }).catch(error => {
                 
                 if (error.response?.status === 404) {
                     userForm.setValue("email", user.email);
+                    userForm.setFormStatus(FormStatus.EDIT);
                     return;
                 }
 
@@ -140,6 +98,7 @@ function UserPage() {
                 setIsFetching(false);
             })
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
     
     return (

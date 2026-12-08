@@ -6,6 +6,7 @@ import jobApplicationService from "@/api/services/jobApplicationService";
 import withAuth from "@/components/withAuth";
 import { useRouter } from "next/navigation";
 import Spinner from "@/components/Spinner";
+import axios from "axios";
 
 type PageState = "idle" | "loading" | "success" | "error";
 
@@ -26,17 +27,21 @@ function CreateApplicationPage() {
       console.log("🚀 Resposta da IA:", response);
       
       setPageState("success");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error optimizing CV:", error);
-      
+
       // Se for erro 401, força a expiração e aborta a tela de erro
-      if (error?.response?.status === 401) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
         localStorage.removeItem('@app:session');
         router.replace('/session-expired');
-        return; 
+        return;
       }
 
-      setErrorMessage(`Não foi possível otimizar o currículo. ${error?.response?.data?.message || "Tente novamente mais tarde."}`);
+      const apiErrorMessage = axios.isAxiosError(error)
+        ? error.response?.data?.detail || error.response?.data?.message
+        : undefined;
+
+      setErrorMessage(`Não foi possível otimizar o currículo. ${apiErrorMessage || "Tente novamente mais tarde."}`);
       setPageState("error");
     }
   };

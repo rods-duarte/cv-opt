@@ -3,7 +3,7 @@
 import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
-import useForm, { FormField } from "@/hooks/useForm";
+import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import Link from "next/link";
 
 interface RegisterForm {
@@ -68,6 +68,7 @@ export default function SignupPage() {
         closeModal(); 
       }
     },
+    initialStatus: FormStatus.EDIT,
   });
 
   return (

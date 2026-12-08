@@ -1,15 +1,12 @@
+import { UserData } from "@/types/models";
 import api from "../client";
 import apiConfig from "../config";
-
-interface UpdateProfileData {
-
-}
 
 function getUserProfile() {
     return api.get(`${apiConfig.endpoints.profile}/me`);
 }
 
-function updateUserProfile(profileData: any) {
+function updateUserProfile(profileData: UserData) {
     return api.put(`${apiConfig.endpoints.profile}/me`, profileData);
 }
 

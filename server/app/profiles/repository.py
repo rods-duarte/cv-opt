@@ -9,10 +9,12 @@ class ProfilesRepository:
         self.prisma = prisma
     
     async def get_profile_by_id(self, profile_id: int):
-        return await self.prisma.userprofile.find_unique(where={"id": profile_id})
+        profile = await self.prisma.userprofile.find_unique(where={"id": profile_id})
+        return self._prisma_to_pydantic(profile) if profile else None
     
     async def get_profile_by_user_id(self, user_id: int):
-        return await self.prisma.userprofile.find_unique(where={"user_id": user_id})
+        profile = await self.prisma.userprofile.find_unique(where={"user_id": user_id})
+        return self._prisma_to_pydantic(profile) if profile else None
     
     async def create_or_update_profile(self, user_id: int, data: ProfileSchema):
         data_to_save = self._pydantic_to_prisma(data)

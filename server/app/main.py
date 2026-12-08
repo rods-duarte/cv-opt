@@ -1,3 +1,8 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -5,6 +10,7 @@ from app.auth.router import router as auth_router
 from app.users.router import router as users_router
 from app.profiles.router import router as profiles_router
 from app.job_applications.router import router as job_applications_router
+from app.resumes.router import router as resumes_router
 from app.db_config import connect_prisma, disconnect_prisma
 from app.exceptions import AIGenerationError, DatabaseOperationError
 from contextlib import asynccontextmanager
@@ -21,11 +27,14 @@ async def lifespan(app: FastAPI):
         await disconnect_prisma()
         print("Disconnected from Prisma")
 
-app = FastAPI(lifespan = lifespan)
+app = FastAPI(lifespan=lifespan)
+
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
+allowed_origins = list({frontend_url, "http://localhost:3000", "http://127.0.0.1:3000"})
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Adjust this to your needs
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -43,6 +52,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(job_applications_router)
+app.include_router(resumes_router)
 
 @app.get("/")
 def root():

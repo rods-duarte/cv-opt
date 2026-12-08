@@ -10,7 +10,8 @@ const apiConfig: ApiConfig = {
         users: '/users',
         auth: '/auth',
         jobApplications: '/job-applications',
-        profile: '/profile'
+        profile: '/profile',
+        resumes: '/resumes'
     },
     headers: {
         'Content-Type': 'application/json',

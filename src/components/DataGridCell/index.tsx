@@ -13,7 +13,8 @@ export default function DataGridCell({ value, searchTerm, className }: Readonly<
     }
 
     const parts = [];
-    const regex = new RegExp(searchTerm, "gi");
+    const escapedSearchTerm = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escapedSearchTerm, "gi");
     let lastIndex = 0;
     let match;
 

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ resume.name }} - Currículo</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 16mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #18181b;
+      background: #f4f4f5;
+      line-height: 1.45;
+      font-size: 10.5pt;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #18181b;
+      color: #f4f4f5;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .toolbar button {
+      background: #0ea5e9;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: #38bdf8;
+    }
+
+    .toolbar span {
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 24px auto;
+      background: #ffffff;
+      padding: 14mm 16mm;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    header {
+      text-align: center;
+      border-bottom: 1.5px solid #18181b;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #09090b;
+      margin-bottom: 4px;
+    }
+
+    .contact-line {
+      font-size: 9.5pt;
+      color: #3f3f46;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+    }
+
+    .contact-line a {
+      color: #0369a1;
+      text-decoration: none;
+    }
+
+    section {
+      margin-bottom: 13px;
+    }
+
+    section h2 {
+      font-size: 10.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #09090b;
+      border-bottom: 1px solid #d4d4d8;
+      padding-bottom: 3px;
+      margin-bottom: 7px;
+    }
+
+    .summary {
+      text-align: justify;
+      color: #27272a;
+    }
+
+    .skill-row {
+      margin-bottom: 4px;
+    }
+
+    .skill-category {
+      font-weight: 700;
+      color: #18181b;
+    }
+
+    .entry {
+      margin-bottom: 9px;
+      page-break-inside: avoid;
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .entry-title {
+      font-weight: 700;
+      color: #09090b;
+      font-size: 10.5pt;
+    }
+
+    .entry-subtitle {
+      font-weight: 500;
+      color: #3f3f46;
+    }
+
+    .entry-period {
+      font-size: 9.5pt;
+      color: #52525b;
+      white-space: nowrap;
+    }
+
+    .entry-meta {
+      font-size: 9pt;
+      color: #52525b;
+      margin-top: 2px;
+    }
+
+    .entry-desc {
+      margin-top: 4px;
+      color: #27272a;
+      white-space: pre-line;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page {
+        width: auto;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">Salvar como PDF / Imprimir</button>
+    <span>Dica: selecione "Salvar como PDF" e desmarque cabeçalhos/rodapés do navegador.</span>
+  </div>
+
+  <main class="page">
+    <header>
+      <h1>{{ resume.name }}</h1>
+      <div class="contact-line">
+        {% if resume.location %}<span>{{ resume.location }}</span>{% endif %}
+        {% if resume.email %}<span>{{ resume.email }}</span>{% endif %}
+        {% if resume.phone %}<span>{{ resume.phone }}</span>{% endif %}
+        {% if resume.github %}<span><a href="{{ resume.github }}" target="_blank" rel="noreferrer">{{ resume.github }}</a></span>{% endif %}
+      </div>
+    </header>
+
+    {% if resume.summary %}
+    <section>
+      <h2>Resumo Profissional</h2>
+      <p class="summary">{{ resume.summary }}</p>
+    </section>
+    {% endif %}
+
+    {% if resume.skills %}
+    <section>
+      <h2>Competências</h2>
+      {% for group in resume.skills %}
+      {% if group.list %}
+      <div class="skill-row">
+        <span class="skill-category">{{ group.category }}:</span>
+        <span>{{ group.list | join(", ") }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.experience %}
+    <section>
+      <h2>Experiência Profissional</h2>
+      {% for exp in resume.experience %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ exp.title }}</span>
+            {% if exp.company %}<span class="entry-subtitle"> — {{ exp.company }}</span>{% endif %}
+          </div>
+          {% if exp.period %}<span class="entry-period">{{ exp.period }}</span>{% endif %}
+        </div>
+        {% if exp.description %}
+        <div class="entry-desc">{{ exp.description }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.projects %}
+    <section>
+      <h2>Projetos</h2>
+      {% for proj in resume.projects %}
+      <div class="entry">
+        <div class="entry-header">
+          <span class="entry-title">{{ proj.name }}</span>
+          {% if proj.url %}<span class="entry-period">{{ proj.url }}</span>{% endif %}
+        </div>
+        {% if proj.technologies %}
+        <div class="entry-meta">Tecnologias: {{ proj.technologies | join(", ") }}</div>
+        {% endif %}
+        {% if proj.description %}
+        <div class="entry-desc">{{ proj.description }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.education %}
+    <section>
+      <h2>Formação Acadêmica</h2>
+      {% for edu in resume.education %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ edu.degree }}</span>
+            {% if edu.institution %}<span class="entry-subtitle"> — {{ edu.institution }}</span>{% endif %}
+          </div>
+          {% if edu.period %}<span class="entry-period">{{ edu.period }}</span>{% endif %}
+        </div>
+        {% if edu.description %}
+        <div class="entry-desc">{{ edu.description }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.courses %}
+    <section>
+      <h2>Cursos e Certificações</h2>
+      {% for course in resume.courses %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ course.name }}</span>
+            {% if course.institution %}<span class="entry-subtitle"> — {{ course.institution }}</span>{% endif %}
+          </div>
+          {% if course.period %}<span class="entry-period">{{ course.period }}</span>{% endif %}
+        </div>
+        {% if course.description %}
+        <div class="entry-desc">{{ course.description }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

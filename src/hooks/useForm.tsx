@@ -10,6 +10,7 @@ interface BaseFormField<T> {
   initialValue?: any;
   placeholder?: string;
   validations?: FieldValidation<T>[];
+  sectionId?: string;
 }
 
 export interface TextField<T> extends BaseFormField<T> {
@@ -45,6 +46,11 @@ export interface RepeatField<TParent, TItem> extends BaseFormField<TParent> {
   maxItems?: number;
 }
 
+export enum FormStatus {
+  EDIT = "edit",
+  VIEW = "view",
+}
+
 export type FormField<T> = TextField<T> | EmailField<T> | PasswordField<T> | LongTextField<T> | TagsField<T> | RepeatField<T, any>;
 
 interface FieldValidation<T> {
@@ -56,14 +62,22 @@ export interface FormState {
   [key: string]: any;
 }
 
+export interface FormSection {
+  id: string;
+  title: string;
+  description?: string;
+}
+
 export type FormErrors = Record<string, string>;
 
 interface Props<T> {
   fields: FormField<T>[];
+  sections?: FormSection[];
   submitCallback: (formValues: T) => void | Promise<void>;
+  initialStatus?: FormStatus;
 }
 
-export default function useForm<T extends FormState>({ fields, submitCallback }: Props<T>) {
+export default function useForm<T extends FormState>({ fields, sections, submitCallback, initialStatus }: Props<T>) {
   const [formValues, setFormValues] = useState<T>(() => {
     return fields.reduce((acc, field) => {
       if (field.initialValue !== undefined) {
@@ -79,15 +93,24 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     }, {} as any);
   });
   
+  const [formStatus, setFormStatus] = useState<FormStatus>(initialStatus || FormStatus.VIEW);
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const formId = useId();
 
   const setValue = useCallback((name: string, value: any) => {
     setFormValues((prev) => ({ ...prev, [name]: value }));
     setFormErrors((prev) => {
-      if (!prev[name]) return prev;
-      const newErrors = { ...prev };
-      delete newErrors[name];
+      const nestedPrefix = `${name}[`;
+      const hasMatchingError = Object.keys(prev).some(
+        (key) => key === name || key.startsWith(nestedPrefix)
+      );
+      if (!hasMatchingError) return prev;
+      const newErrors: FormErrors = {};
+      for (const [key, msg] of Object.entries(prev)) {
+        if (key !== name && !key.startsWith(nestedPrefix)) {
+          newErrors[key] = msg;
+        }
+      }
       return newErrors;
     });
   }, []);
@@ -105,9 +128,8 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
       }
 
       if (field.type === "repeat") {
-        const items = Array.isArray(value) ? value : [];
-      
-        // @ts-ignore
+        const items: Record<string, unknown>[] = Array.isArray(value) ? value : [];
+
         for (const item of items) {
           for (const subField of field.fields) {
             const subValue = item[subField.id];
@@ -115,7 +137,7 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
             if (subField.required && isSubEmpty) return false;
             if (subField.validations) {
               for (const validation of subField.validations) {
-                if (!validation.validationCallback(subValue || "", formValues)) return false;
+                if (!validation.validationCallback(String(subValue ?? ""), formValues)) return false;
               }
             }
           }
@@ -144,10 +166,8 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
       }
 
       if (field.type === "repeat") {
-        const items = Array.isArray(value) ? value : [];
-        // @ts-ignore
+        const items: Record<string, unknown>[] = Array.isArray(value) ? value : [];
         for (let i = 0; i < items.length; i++) {
-          //@ts-ignore
           const item = items[i];
           for (const subField of field.fields) {
             const subValue = item[subField.id];
@@ -158,7 +178,7 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
               newErrors[expectedErrorId] = "Este campo é obrigatório";
             } else if (subField.validations) {
               for (const validation of subField.validations) {
-                if (!validation.validationCallback(subValue || "", formValues)) {
+                if (!validation.validationCallback(String(subValue ?? ""), formValues)) {
                   newErrors[expectedErrorId] = validation.errorMessage;
                   break;
                 }
@@ -199,10 +219,13 @@ export default function useForm<T extends FormState>({ fields, submitCallback }:
     formId,
     formValues,
     formErrors,
+    formStatus,
+    setFormStatus,
     setFormValues,
     setValue,
     handleSubmit,
     handleChange,
     canSubmit,
+    sections
   };
 }

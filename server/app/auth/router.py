@@ -16,7 +16,7 @@ router = APIRouter(
 async def get_access_token(auth_data: AuthUserSchema, user_service: users_service_dependency, auth_service: auth_service_dependency, response: Response):
     user = await user_service.get_user_by_email(auth_data.email)
     
-    if not user or not verify_string(auth_data.password, user.password_hash):
+    if not user or not user.password_hash or not verify_string(auth_data.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     
     access_token = auth_service.create_access_token(user.id, user.email)

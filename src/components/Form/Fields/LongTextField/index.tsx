@@ -9,6 +9,7 @@ interface LongTextFieldProps {
   required?: boolean;
   error?: string;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  canEdit: boolean;
 }
 
 export default function LongTextField({
@@ -20,6 +21,7 @@ export default function LongTextField({
   required,
   error,
   onChange,
+  canEdit
 }: Readonly<LongTextFieldProps>) {
   const htmlId = `${formId}-${id}`;
   const hasError = !!error;
@@ -37,7 +39,10 @@ export default function LongTextField({
         value={value}
         onChange={onChange}
         aria-invalid={hasError}
-        className={`w-full h-32 p-4 rounded-xl bg-neutral-900 text-neutral-100 placeholder-neutral-600 border text-sm font-medium transition-all duration-200 outline-none resize-none focus:ring-4 ${hasError ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/10 text-red-200" : "border-neutral-800 hover:border-neutral-700 focus:border-sky-500 focus:ring-sky-500/10"}`}
+        disabled={!canEdit}
+        className={`w-full h-32 p-4 rounded-xl bg-neutral-900 text-neutral-100 placeholder-neutral-600 border text-sm font-medium transition-all duration-200 outline-none resize-none focus:ring-4 ${hasError ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/10 text-red-200" : "border-neutral-800 hover:border-neutral-700 focus:border-sky-500 focus:ring-sky-500/10"}
+          ${!canEdit && "cursor-not-allowed opacity-80"}
+          `}
       />
       {hasError && <span className="text-xs font-medium text-red-400 mt-1.5 ml-1">{error}</span>}
     </div>

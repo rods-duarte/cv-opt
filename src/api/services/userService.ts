@@ -8,7 +8,7 @@ interface CreateUserData {
 }
 
 function createUser(params: CreateUserData) {
-    return api.post(`${apiConfig.endpoints.users}`, params);
+    return api.post(`${apiConfig.endpoints.users}/`, params);
 }
 
 function getUserById(userId: number) {

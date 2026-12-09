@@ -1,24 +1,32 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { sanitizeRedirectPath } from "@/contexts/authContext";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
-export default function SessionExpiredPage() {
+function SessionExpiredContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [countdown, setCountdown] = useState(5);
 
+  const rawRedirect = searchParams.get("redirect");
+  const safeRedirect = rawRedirect ? sanitizeRedirectPath(rawRedirect, "") : "";
+  const signinTarget = safeRedirect
+    ? `/signin?redirect=${encodeURIComponent(safeRedirect)}`
+    : "/signin";
+
   useEffect(() => {
-    if (countdown === 0) {
-      router.replace("/signin");
+    if (countdown <= 0) {
+      router.replace(signinTarget);
       return;
     }
 
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setCountdown((prev) => prev - 1);
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [countdown, router]);
+    return () => clearTimeout(timer);
+  }, [countdown, router, signinTarget]);
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950 p-4 relative overflow-hidden">
@@ -35,11 +43,30 @@ export default function SessionExpiredPage() {
             Por favor, faça login novamente para continuar otimizando seu
             currículo e se candidatando às vagas.
           </p>
-            <p className="mt-6 text-sm font-medium text-neutral-500">
-                Redirecionando para a página de login em {countdown}{" "}segundos...
-            </p>
+          <p className="mt-6 text-sm font-medium text-neutral-500">
+            Redirecionando para a página de login em {countdown} segundos...
+          </p>
+          <button
+            type="button"
+            onClick={() => router.replace(signinTarget)}
+            className="mt-6 rounded-xl bg-sky-500 px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-sky-400 active:scale-95 cursor-pointer"
+          >
+            Fazer login agora
+          </button>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SessionExpiredPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950" />
+      }
+    >
+      <SessionExpiredContent />
+    </Suspense>
   );
 }

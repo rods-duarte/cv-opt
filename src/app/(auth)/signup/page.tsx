@@ -5,6 +5,8 @@ import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 interface RegisterForm {
   email: string;
@@ -13,8 +15,15 @@ interface RegisterForm {
 }
 
 export default function SignupPage() {
-  const { register } = useAuth();
+  const { register, user, loading } = useAuth();
   const { openLoadingModal, closeModal } = useModal();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace("/dashboard");
+    }
+  }, [loading, user, router]);
 
   const registerFields: FormField<RegisterForm>[] = [
     {
@@ -70,6 +79,10 @@ export default function SignupPage() {
     },
     initialStatus: FormStatus.EDIT,
   });
+
+  if (!loading && user) {
+    return null;
+  }
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950 p-4 relative overflow-hidden">

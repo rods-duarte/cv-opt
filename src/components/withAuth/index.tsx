@@ -4,21 +4,22 @@ import { useAuth } from "@/contexts/authContext";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-export default function withAuth(Component: React.ComponentType) {
-  return function ProtectedRoute(props: any) {
+export default function withAuth<P extends object>(Component: React.ComponentType<P>) {
+  return function ProtectedRoute(props: P) {
     const { user, loading } = useAuth();
     const router = useRouter();
     const pathName = usePathname();
 
     useEffect(() => {
       if (!loading && !user) {
-        const hadActiveSession = localStorage.getItem('@app:session') === 'active';
+        const hadActiveSession = localStorage.getItem("@app:session") === "active";
+        const redirectQuery = pathName ? `?redirect=${encodeURIComponent(pathName)}` : "";
 
         if (hadActiveSession) {
-          localStorage.removeItem('@app:session');
-          router.replace(`/session-expired?redirect=${encodeURIComponent(pathName)}`);
+          localStorage.removeItem("@app:session");
+          router.replace(`/session-expired${redirectQuery}`);
         } else {
-          router.replace(`/signin`);
+          router.replace(`/signin${redirectQuery}`);
         }
       }
     }, [loading, user, router, pathName]);
@@ -32,7 +33,7 @@ export default function withAuth(Component: React.ComponentType) {
     }
 
     if (!user) {
-        return null;
+      return null;
     }
 
     return <Component {...props} />;

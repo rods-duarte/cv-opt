@@ -30,13 +30,6 @@ function CreateApplicationPage() {
     } catch (error: unknown) {
       console.error("Error optimizing CV:", error);
 
-      // Se for erro 401, força a expiração e aborta a tela de erro
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        localStorage.removeItem('@app:session');
-        router.replace('/session-expired');
-        return;
-      }
-
       const apiErrorMessage = axios.isAxiosError(error)
         ? error.response?.data?.detail || error.response?.data?.message
         : undefined;

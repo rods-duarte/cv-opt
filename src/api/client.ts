@@ -14,6 +14,7 @@ const apiClient = axios.create({
 });
 
 let isRefreshing = false;
+let isRedirecting = false;
 let failedQueue: QueueItem[] = [];
 
 const processQueue = (error: AxiosError | Error | null, token: string | null = null) => {
@@ -25,21 +26,28 @@ const processQueue = (error: AxiosError | Error | null, token: string | null = n
         }
     });
     failedQueue = [];
-}
+};
 
 const PUBLIC_PATHS = ['/', '/signin', '/signup', '/session-expired'];
 
-const redirectToSignInIfNeeded = () => {
-    if (typeof window === 'undefined') return;
-    if (PUBLIC_PATHS.includes(window.location.pathname)) return;
+const redirectToSignInIfNeeded = (): boolean => {
+    if (typeof window === 'undefined') return false;
+    if (PUBLIC_PATHS.includes(window.location.pathname)) return false;
+    if (isRedirecting) return true;
 
+    isRedirecting = true;
+    const currentTarget = `${window.location.pathname}${window.location.search}`;
     const hadActiveSession = localStorage.getItem('@app:session') === 'active';
+
+    window.dispatchEvent(new Event('auth:session-expired'));
+
     if (hadActiveSession) {
         localStorage.removeItem('@app:session');
-        window.location.href = `/session-expired?redirect=${encodeURIComponent(window.location.pathname)}`;
+        window.location.href = `/session-expired?redirect=${encodeURIComponent(currentTarget)}`;
     } else {
-        window.location.href = '/signin';
+        window.location.href = `/signin?redirect=${encodeURIComponent(currentTarget)}`;
     }
+    return true;
 };
 
 apiClient.interceptors.response.use(
@@ -59,17 +67,21 @@ apiClient.interceptors.response.use(
         }
 
         if (error.response?.status === 401 && originalRequest.url !== loginEndpoint && !originalRequest._retry) {
+            originalRequest._retry = true;
+
             if (isRefreshing) {
                 return new Promise<string | null>((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
                 }).then(() => {
                     return apiClient(originalRequest);
                 }).catch(err => {
+                    if (isRedirecting) {
+                        return new Promise(() => {});
+                    }
                     return Promise.reject(err);
                 });
             }
 
-            originalRequest._retry = true;
             isRefreshing = true;
 
             try {
@@ -80,8 +92,9 @@ apiClient.interceptors.response.use(
                 return apiClient(originalRequest);
             } catch (err) {
                 processQueue(err as AxiosError, null);
-                if (originalRequest.url !== meEndpoint) {
-                    redirectToSignInIfNeeded();
+                if (originalRequest.url !== meEndpoint && redirectToSignInIfNeeded()) {
+                    // Prevent callers from flashing error modals while browser navigates away
+                    return new Promise(() => {});
                 }
                 return Promise.reject(err);
             } finally {

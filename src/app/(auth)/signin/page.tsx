@@ -1,10 +1,13 @@
 "use client";
 
-import { useAuth } from "@/contexts/authContext";
+import { sanitizeRedirectPath, useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
+import axios from "axios";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 
 interface LoginForm {
   email: string;
@@ -26,9 +29,18 @@ const GoogleIcon = (props: React.ComponentProps<"svg">) => (
   </svg>
 );
 
-export default function LoginPage() {
-  const { login } = useAuth();
+function LoginPageContent() {
+  const { login, user, loading } = useAuth();
   const { openLoadingModal, closeModal } = useModal();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirect");
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(sanitizeRedirectPath(redirectTo, "/dashboard"));
+    }
+  }, [loading, user, router, redirectTo]);
 
   const loginFields: FormField<LoginForm>[] = [
     {
@@ -52,13 +64,19 @@ export default function LoginPage() {
     submitCallback: async (formValues) => {
       try {
         openLoadingModal();
-        const response = await login(formValues.email, formValues.password);
-        console.log("LOGIN RESPONSE PAGE: ", response);
-      } catch (error: any) {
+        await login(formValues.email, formValues.password, redirectTo);
+      } catch (error: unknown) {
         console.error("LOGIN ERROR PAGE: ", error);
-        if (error?.status === 401) {
-          throw new Error("Email ou senha inválidos.");
+        if (axios.isAxiosError(error)) {
+          if (error.response?.status === 401) {
+            throw new Error("E-mail ou senha inválidos.");
+          }
+          const detail = error.response?.data?.detail;
+          if (typeof detail === "string" && detail.trim()) {
+            throw new Error(detail);
+          }
         }
+        throw new Error("Não foi possível fazer login. Tente novamente mais tarde.");
       } finally {
         closeModal();
       }
@@ -66,13 +84,15 @@ export default function LoginPage() {
     initialStatus: FormStatus.EDIT,
   });
 
+  if (!loading && user) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950 p-4 relative overflow-hidden">
-      
       <div className="absolute top-1/2 left-1/2 h-[450px] w-[450px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-800/20 blur-[100px] pointer-events-none"></div>
 
       <div className="relative z-10 w-full max-w-[900px] flex flex-col md:flex-row items-center justify-between gap-10 md:gap-16 animate-in fade-in zoom-in-95 duration-500">
-        
         <div className="flex-1 w-full text-center md:text-left">
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-100">
             Faça login para continuar
@@ -84,7 +104,6 @@ export default function LoginPage() {
         </div>
 
         <div className="flex w-full max-w-[420px] shrink-0 flex-col rounded-3xl border border-neutral-700/50 bg-neutral-900/40 p-8 shadow-2xl backdrop-blur-xl">
-          
           <Form
             fields={loginFields}
             formConfig={loginForm}
@@ -103,8 +122,8 @@ export default function LoginPage() {
 
           {/* Botões */}
           <div className="flex w-full flex-col gap-4">
-            
             <button
+              type="button"
               onClick={() => {}}
               className="group relative flex w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/50 py-3.5 px-6 text-sm font-medium text-neutral-300 transition-all duration-200 hover:border-neutral-500 hover:bg-neutral-700 hover:text-white cursor-pointer"
             >
@@ -118,11 +137,21 @@ export default function LoginPage() {
             >
               Criar nova conta
             </Link>
-
           </div>
         </div>
-
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950" />
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

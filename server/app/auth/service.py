@@ -4,6 +4,13 @@ import httpx
 from jose import jwt
 
 class AuthService:
+    @staticmethod
+    def _get_jwt_secret() -> str:
+        secret = os.getenv("JWT_SECRET")
+        if not secret:
+            raise RuntimeError("JWT_SECRET environment variable is not configured")
+        return secret
+
     def create_access_token(self, user_id: int, user_email: str):
         payload = {
             "user_id": user_id,
@@ -11,7 +18,7 @@ class AuthService:
             "type": "access",
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15) 
         }
-        token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+        token = jwt.encode(payload, self._get_jwt_secret(), algorithm="HS256")
         return token
     
     def create_refresh_token(self, user_id: int):
@@ -20,12 +27,12 @@ class AuthService:
             "type": "refresh",
             "exp": datetime.now(timezone.utc) + timedelta(days=30)
         }
-        token = jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+        token = jwt.encode(payload, self._get_jwt_secret(), algorithm="HS256")
         return token
 
     def verify_jwt_token(self, token: str, expected_type: str = "access"):
         try:
-            payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
+            payload = jwt.decode(token, self._get_jwt_secret(), algorithms=["HS256"])
 
             if payload.get("type") != expected_type:
                 return None

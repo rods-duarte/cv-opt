@@ -12,6 +12,33 @@ router = APIRouter(
     tags=["auth"]
 )
 
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+_raw_samesite = os.getenv("COOKIE_SAMESITE", "lax").lower()
+COOKIE_SAMESITE = _raw_samesite if _raw_samesite in ("lax", "strict", "none") else "lax"
+
+
+def _set_auth_cookies(response: Response, access_token: str, refresh_token: str | None = None) -> None:
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/",
+        max_age=15 * 60,  # 15 minutes
+    )
+    if refresh_token is not None:
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_token,
+            httponly=True,
+            secure=COOKIE_SECURE,
+            samesite=COOKIE_SAMESITE,
+            path="/",
+            max_age=30 * 24 * 60 * 60,  # 30 days
+        )
+
+
 @router.post("/token", response_model=AuthResponseSchema, status_code=status.HTTP_200_OK)
 async def get_access_token(auth_data: AuthUserSchema, user_service: users_service_dependency, auth_service: auth_service_dependency, response: Response):
     user = await user_service.get_user_by_email(auth_data.email)
@@ -22,23 +49,7 @@ async def get_access_token(auth_data: AuthUserSchema, user_service: users_servic
     access_token = auth_service.create_access_token(user.id, user.email)
     refresh_token = auth_service.create_refresh_token(user.id)
 
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-        max_age=15 * 60 # 15 minutes
-    )
-
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-        max_age=30 * 24 * 60 * 60 # 30 days
-    )
+    _set_auth_cookies(response, access_token, refresh_token)
 
     return AuthResponseSchema()
 
@@ -55,21 +66,18 @@ async def refresh_token(request: Request, response: Response, auth_service: auth
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
     
     user_id = payload.get("user_id")
-    user = await user_service.get_user_by_id(user_id)
+    if user_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token payload")
+
+    user = await user_service.get_user_by_id(int(user_id))
 
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     
     new_access_token = auth_service.create_access_token(user.id, user.email)
+    new_refresh_token = auth_service.create_refresh_token(user.id)
 
-    response.set_cookie(
-        key="access_token",
-        value=new_access_token,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-        max_age=15 * 60 # 15 minutes
-    )
+    _set_auth_cookies(response, new_access_token, new_refresh_token)
 
     return RefreshResponseSchema()
 
@@ -114,6 +122,6 @@ async def get_me(current_user: get_current_user_dependency):
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(response: Response):
-    response.delete_cookie(key="access_token",httponly=True, secure=False,samesite="lax")
-    response.delete_cookie(key="refresh_token",httponly=True, secure=False,samesite="lax")
+    response.delete_cookie(key="access_token", httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE, path="/")
+    response.delete_cookie(key="refresh_token", httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE, path="/")
     return LogoutResponseSchema()

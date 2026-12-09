@@ -2,7 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link"; 
+import Link from "next/link";
+import { spaceGrotesk } from "@/app/fonts";
 import { useAuth } from "@/contexts/authContext";
 
 import {
@@ -37,10 +38,10 @@ const Sidebar = ({ open, setOpen }: Props) => {
     <>
       <header className={`fixed top-0 z-30 h-16 w-full bg-neutral-900/40 backdrop-blur-xl border-b border-neutral-800/60 transition-[padding] duration-300 ease-in-out ${open ? "pl-64" : "pl-20"}`}>
         <div className="flex h-full items-center justify-between px-6">
-          <div className="flex items-center gap-3">
-            <Image src="/logo_white.png" alt="Logo" width={24} height={24} className="opacity-90" />
-            <h1 className="text-lg font-bold tracking-tight text-neutral-100">
-              resume<span className="text-neutral-500">AI</span>
+          <div className="flex items-center gap-2.5">
+            <Image src="/logos/fibonacci-nautilus.svg" alt="Phi Logo" width={36} height={36} className="opacity-90" />
+            <h1 className={`${spaceGrotesk.className} text-xl font-semibold tracking-tight text-neutral-100`}>
+              Phi
             </h1>
           </div>
           <div></div>

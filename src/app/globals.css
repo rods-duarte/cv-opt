@@ -1,5 +1,9 @@
-@custom-variant hover (&:hover);
 @import "tailwindcss";
+@custom-variant hover (&:hover);
+
+@theme inline {
+  --font-display: var(--font-space-grotesk), sans-serif;
+}
 
 @layer reset {
 

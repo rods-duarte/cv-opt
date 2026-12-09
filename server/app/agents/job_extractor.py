@@ -18,13 +18,17 @@ class ExtractedJob(BaseModel):
         default=None,
         description="Job title / role name as stated in the posting.",
     )
+    education_requirements: Optional[str] = Field(
+        default=None,
+        description="Explicitly stated education or degree requirements, if any.",
+    )
     required_skills: List[str] = Field(
         default_factory=list,
-        description="Mandatory technical and functional skills explicitly required.",
+        description="Mandatory hard or soft skills as short atomic tags (1-4 words).",
     )
     preferred_skills: List[str] = Field(
         default_factory=list,
-        description="Nice-to-have / differential skills mentioned as optional.",
+        description="Optional / nice-to-have hard or soft skills as short atomic tags (1-4 words).",
     )
     responsibilities: List[str] = Field(
         default_factory=list,
@@ -113,6 +117,45 @@ class ExtractedJob(BaseModel):
             return ""
         return value[:297] + "..." if len(value) > 300 else value
 
+    @field_validator("required_skills", "preferred_skills")
+    @classmethod
+    def validate_skill_list(cls, value: List[str], info: ValidationInfo) -> List[str]:
+        education_markers = (
+            "cursando",
+            "ensino superior",
+            "graduação",
+            "graduacao",
+            "bacharelado",
+            "licenciatura",
+            "tecnólogo",
+            "tecnologo",
+            "pós-graduação",
+            "pos-graduacao",
+            "mestrado",
+            "doutorado",
+            "higher education",
+            "bachelor",
+            "master's degree",
+            "enrolled in",
+        )
+        sanitized_skills: List[str] = []
+        for skill in value:
+            lowered = skill.lower()
+            if any(marker in lowered for marker in education_markers):
+                raise ValueError(
+                    f"Invalid skill '{skill}' in field '{info.field_name}': "
+                    "Education or degree requirements do not belong in skills. "
+                    "Move them to 'education_requirements'."
+                )
+            if len(skill.split()) > 5 or len(skill) > 50:
+                raise ValueError(
+                    f"Invalid skill '{skill}' in field '{info.field_name}': "
+                    "Skills must be atomic tags (1-4 words, max 50 chars). "
+                    "Break compound sentences into individual skill tags."
+                )
+            sanitized_skills.append(skill)
+        return sanitized_skills
+
 
 job_extractor_agent = Agent(
     EXTRACTOR_MODEL,
@@ -122,8 +165,11 @@ job_extractor_agent = Agent(
     system_prompt=(
         "You are a precise HR job posting parser. Extract structured data strictly from the raw job description.\n\n"
         "RULES:\n"
-        "1. ZERO HALLUCINATION: Never invent facts. Return null when company or location is missing.\n"
-        "2. SKILL SEPARATION: Separate mandatory skills ('required_skills') from bonuses ('preferred_skills').\n"
+        "1. ZERO HALLUCINATION: Never invent facts. Return null when company, location, or education is missing.\n"
+        "2. ATOMIC SKILLS ONLY: Separate mandatory ('required_skills') from optional ('preferred_skills'). "
+        "Include ONLY short hard or soft skill tags (1-4 words, e.g., 'Python', 'SQL', 'Excel', 'Teamwork'). "
+        "Break compound bullets into individual skills. NEVER include full sentences, responsibilities, years of experience, "
+        "or education requirements (put degrees/courses in 'education_requirements').\n"
         "3. ATS KEYWORDS & RESPONSIBILITIES: Capture up to 6 concise responsibilities and key ATS/domain terms.\n"
         "4. SENIORITY: Map students to 'Estagio'; leadership/management to 'Lideranca'; staff/principal to 'Especialista'; "
         "architecture/mentoring to 'Senior'; otherwise use explicit level or 'Não especificado'.\n"

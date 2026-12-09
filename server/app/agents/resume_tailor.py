@@ -62,7 +62,7 @@ class TailoredResumeOutput(BaseModel):
     skills: List[SkillCategory] = Field(
         default_factory=list,
         description=(
-            "Candidate's real skills grouped into logical categories (2-5 categories), "
+            "Candidate's real skills grouped into 2-5 logical categories as short atomic tags, "
             "putting skills that match the target job first."
         ),
     )
@@ -85,11 +85,11 @@ class TailoredResumeOutput(BaseModel):
     )
     matched_skills: List[str] = Field(
         default_factory=list,
-        description="Target job skills clearly evidenced in the candidate's profile.",
+        description="Target job atomic hard/soft skills clearly evidenced in the candidate's profile.",
     )
     missing_skills: List[str] = Field(
         default_factory=list,
-        description="Important target job skills absent from the candidate's profile.",
+        description="Important target job atomic hard/soft skills absent from the candidate's profile.",
     )
     tailoring_notes: List[str] = Field(
         default_factory=list,
@@ -130,7 +130,10 @@ resume_tailor_agent = Agent(
         "4. PRIORITIZATION: Put the most relevant skill categories, skills, and projects first.\n"
         "5. INDEX INTEGRITY: Reference base profile experiences and projects using their exact 'source_index'. "
         "Include every base experience; omit projects only if completely irrelevant when there are many.\n"
-        "6. LANGUAGE: Write ALL output fields strictly in the requested target language."
+        "6. ATOMIC SKILLS: In 'skills', 'matched_skills', and 'missing_skills', list ONLY short atomic hard or soft "
+        "skill tags (1-4 words, e.g., 'Python', 'SQL', 'Excel', 'Teamwork'). Never include full sentences, "
+        "responsibilities, years of experience, or education requirements (e.g., 'Pursuing Higher Education...').\n"
+        "7. LANGUAGE: Write ALL output fields strictly in the requested target language."
     ),
 )
 
@@ -187,6 +190,8 @@ def _format_job_markdown(
         lines.append(f"Seniority: {job_data['experience_level']}")
     if job_data.get("work_model"):
         lines.append(f"Work Model: {job_data['work_model']}")
+    if job_data.get("education_requirements"):
+        lines.append(f"Education Requirements: {job_data['education_requirements']}")
     if job_data.get("required_skills"):
         lines.append(f"Required Skills: {', '.join(job_data['required_skills'])}")
     if job_data.get("preferred_skills"):

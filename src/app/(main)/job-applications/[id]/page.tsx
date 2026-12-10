@@ -191,10 +191,10 @@ function JobApplicationPage() {
     {
       id: "location",
       label: "Location",
-      type: "text",
+      type: "location",
       required: false,
       width: 6,
-      placeholder: "Ex: City, State",
+      placeholder: "Ex: São Paulo, SP",
       sectionId: "job_info",
     },
     {
@@ -265,9 +265,10 @@ function JobApplicationPage() {
     {
       id: "resume_location",
       label: "Localização",
-      type: "text",
+      type: "location",
       required: false,
       width: 6,
+      placeholder: "Ex: São Paulo, SP",
       sectionId: "resume_info",
     },
     {

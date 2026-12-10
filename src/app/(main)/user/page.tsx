@@ -47,7 +47,7 @@ function UserPage() {
         { id: "name", label: "Name", type: "text", required: true, autoComplete: "name", width: 6, placeholder: "Ex: John Doe" },
         { id: "email", label: "E-mail", type: "text", required: true, autoComplete: "email", width: 6, placeholder: "Ex: john.doe@example.com" },
         { id: "phone", label: "Phone", type: "text", required: false, autoComplete: "tel", mask: "phone", width: 6, placeholder: "Ex: (11) 99999-9999" },
-        { id: "location", label: "Location", type: "text", required: false, autoComplete: "address-level2", width: 6, placeholder: "Ex: São Paulo, Brazil" },
+        { id: "location", label: "Location", type: "location", required: false, width: 6, placeholder: "Ex: São Paulo, SP" },
         { id: "summary", label: "Professional Summary", type: "longtext", required: false, width: 12, placeholder: "Ex: Describe your professional background..." },
         { id: "github", label: "GitHub Profile", type: "text", required: false, autoComplete: "url", width: 12, placeholder: "Ex: https://github.com/user" },
         { id: "skills", label: "Skills", type: "tags", required: true, width: 12, placeholder: "Ex: JavaScript, React, Node.js" },

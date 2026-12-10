@@ -2,6 +2,7 @@ import { FormField } from "@/hooks/useForm";
 import TextField from "../Fields/TextField";
 import LongTextField from "../Fields/LongTextField";
 import TagsField from "../Fields/TagsField";
+import LocationPickerField from "../Fields/LocationPickerField";
 import RepeatField from "../Fields/RepeatField";
 import { memo } from "react";
 
@@ -59,6 +60,20 @@ function FieldRenderer<T>(props: Props<T>) {
           id={String(field.id)}
           label={field.label}
           value={value ?? []}
+          onChange={onChange}
+          error={error}
+          placeholder={field.placeholder}
+          canEdit={canEdit}
+        />
+      );
+    case "location":
+      return (
+        <LocationPickerField
+          formId={formId}
+          id={String(field.id)}
+          label={field.label}
+          value={value ?? ""}
+          required={field.required}
           onChange={onChange}
           error={error}
           placeholder={field.placeholder}

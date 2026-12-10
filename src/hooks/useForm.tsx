@@ -40,6 +40,10 @@ export interface TagsField<T> extends BaseFormField<T> {
   autoComplete?: string;
 }
 
+export interface LocationField<T> extends BaseFormField<T> {
+  type: 'location';
+}
+
 export interface RepeatField<TParent, TItem> extends BaseFormField<TParent> {
   type: 'repeat';
   itemLabel?: string;
@@ -53,7 +57,7 @@ export enum FormStatus {
   VIEW = "view",
 }
 
-export type FormField<T> = TextField<T> | EmailField<T> | PasswordField<T> | LongTextField<T> | TagsField<T> | RepeatField<T, any>;
+export type FormField<T> = TextField<T> | EmailField<T> | PasswordField<T> | LongTextField<T> | TagsField<T> | LocationField<T> | RepeatField<T, any>;
 
 interface FieldValidation<T> {
   errorMessage: string;

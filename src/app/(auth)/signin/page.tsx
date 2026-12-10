@@ -3,6 +3,7 @@
 import { sanitizeRedirectPath, useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
+import Spinner from "@/components/Spinner";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import axios from "axios";
 import Link from "next/link";
@@ -38,7 +39,7 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace(sanitizeRedirectPath(redirectTo, "/dashboard"));
+      router.replace(sanitizeRedirectPath(redirectTo, "/"));
     }
   }, [loading, user, router, redirectTo]);
 
@@ -85,7 +86,11 @@ function LoginPageContent() {
   });
 
   if (!loading && user) {
-    return null;
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950">
+        <Spinner />
+      </div>
+    );
   }
 
   return (

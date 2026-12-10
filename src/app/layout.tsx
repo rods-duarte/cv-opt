@@ -21,12 +21,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${roboto.variable} ${spaceGrotesk.variable}`}>
-      <body>
+    <html lang="pt-BR" className={`${roboto.variable} ${spaceGrotesk.variable} bg-neutral-950`}>
+      <body className="bg-neutral-950 text-white">
             <AuthProvider>
               <ModalProvider>
                   <div
-                    className="min-h-screen flex flex-col  text-white"
+                    className="min-h-screen flex flex-col bg-neutral-950 text-white"
                   >
                     {children}
                   </div>

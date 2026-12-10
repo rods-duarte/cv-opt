@@ -3,6 +3,7 @@
 import { useAuth } from "@/contexts/authContext";
 import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
+import Spinner from "@/components/Spinner";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -81,7 +82,11 @@ export default function SignupPage() {
   });
 
   if (!loading && user) {
-    return null;
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950">
+        <Spinner />
+      </div>
+    );
   }
 
   return (

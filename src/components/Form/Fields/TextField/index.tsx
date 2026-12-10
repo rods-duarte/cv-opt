@@ -1,3 +1,4 @@
+import { applyMask, FieldMask, getMaskInputMode } from "@/utils/masks";
 import React from "react";
 
 interface TextFieldProps {
@@ -12,6 +13,7 @@ interface TextFieldProps {
   type?: "text" | "email" | "password";
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   canEdit: boolean;
+  mask?: FieldMask;
 }
 
 export default function TextField({
@@ -25,10 +27,20 @@ export default function TextField({
   error,
   type = "text",
   onChange,
-  canEdit
+  canEdit,
+  mask
 }: Readonly<TextFieldProps>) {
   const htmlId = `${formId}-${id}`;
   const hasError = !!error;
+  const displayValue = mask ? applyMask(value, mask) : value;
+  const inputMode = getMaskInputMode(mask);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (mask) {
+      e.target.value = applyMask(e.target.value, mask);
+    }
+    onChange(e);
+  };
 
   return (
     <div className="flex flex-col w-full group">
@@ -40,10 +52,11 @@ export default function TextField({
         id={htmlId}
         name={id}
         type={type}
+        inputMode={inputMode}
         autoComplete={autoComplete}
         placeholder={placeholder || label.toLowerCase()}
-        value={value}
-        onChange={onChange}
+        value={displayValue}
+        onChange={handleChange}
         aria-invalid={hasError}
         disabled={!canEdit}
         className={`w-full h-11 px-4 rounded-xl bg-neutral-900 text-neutral-100 placeholder-neutral-600 border text-sm font-medium transition-all duration-200 outline-none focus:ring-4 

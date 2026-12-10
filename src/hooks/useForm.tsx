@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldMask } from "@/utils/masks";
 import { useState, useCallback, useMemo, useId } from "react";
 
 interface BaseFormField<T> {
@@ -16,6 +17,7 @@ interface BaseFormField<T> {
 export interface TextField<T> extends BaseFormField<T> {
   type: 'text';
   autoComplete?: string;
+  mask?: FieldMask;
 }
 
 export interface EmailField<T> extends BaseFormField<T> {

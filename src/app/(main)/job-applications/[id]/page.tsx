@@ -257,6 +257,8 @@ function JobApplicationPage() {
       label: "Telefone",
       type: "text",
       required: false,
+      autoComplete: "tel",
+      mask: "phone",
       width: 6,
       sectionId: "resume_info",
     },

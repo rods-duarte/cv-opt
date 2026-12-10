@@ -35,6 +35,7 @@ function FieldRenderer<T>(props: Props<T>) {
           type={field.type}
           placeholder={field.placeholder}
           canEdit={canEdit}
+          mask={field.type === "text" ? field.mask : undefined}
         />
       );
     case "longtext":

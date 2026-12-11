@@ -4,9 +4,15 @@ interface Props {
   value: string;
   searchTerm?: string;
   className?: string;
+  multiline?: boolean;
 }
 
-export default function DataGridCell({ value, searchTerm, className }: Readonly<Props>) {
+export default function DataGridCell({
+  value,
+  searchTerm,
+  className,
+  multiline = false,
+}: Readonly<Props>) {
   const cellContent = () => {
     if (!searchTerm) {
       return value;
@@ -47,8 +53,16 @@ export default function DataGridCell({ value, searchTerm, className }: Readonly<
   };
 
   return (
-    <td className={`whitespace-nowrap px-6 py-4`}>
-      <div className={clsx(className)}>
+    <td
+      className={clsx(
+        "px-5 py-4 align-middle",
+        multiline ? "whitespace-normal min-w-[340px] max-w-xl" : "whitespace-nowrap"
+      )}
+    >
+      <div
+        title={multiline && value !== "-" ? value : undefined}
+        className={clsx(multiline && "line-clamp-2 leading-relaxed", className)}
+      >
         {cellContent()}
       </div>
     </td>

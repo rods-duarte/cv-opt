@@ -181,9 +181,8 @@ class JobApplicationsRepository:
             "location": data_dict.get("location"),
             "required_skills": wrap_json(data_dict.get("required_skills")),
             "preferred_skills": wrap_json(data_dict.get("preferred_skills")),
+            "status": data_dict.get("status") or "draft",
         }
-        if data_dict.get("status"):
-            prisma_data["status"] = data_dict["status"]
         return prisma_data
 
     def _prisma_to_pydantic(

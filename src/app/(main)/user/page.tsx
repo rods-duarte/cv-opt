@@ -118,7 +118,7 @@ function UserPage() {
             {/* Container do Formulário */}
             <div className="max-w-4xl mx-auto flex flex-col items-center">
                 {!user || isFetching ? (
-                    <div className="flex flex-col items-center justify-center py-20 opacity-60 animate-pulse">
+                    <div className="flex flex-col items-center justify-center gap-4 py-24">
                         <Spinner />
                         <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase">
                             Carregando informações...

@@ -48,9 +48,16 @@ export interface BaseColumn<T> {
   label: string;
 }
 
+export interface ChoiceOption {
+  value: string;
+  label?: string;
+  color: string;
+}
+
 export interface ChoiceColumn<T> extends BaseColumn<T> {
-  options: { value: any; color: string }[];
+  options: ChoiceOption[];
   type: ColumnType.CHOICE;
+  onSelect?: (row: T, newValue: string) => void | Promise<void>;
 }
 
 export interface DateColumn<T> extends BaseColumn<T> {
@@ -59,6 +66,8 @@ export interface DateColumn<T> extends BaseColumn<T> {
 
 export interface TextColumn<T> extends BaseColumn<T> {
   type: ColumnType.TEXT;
+  multiline?: boolean;
+  renderValue?: (row: T) => string;
 }
 
 export type Column<T> = TextColumn<T> | DateColumn<T> | ChoiceColumn<T>;
@@ -188,6 +197,7 @@ export default function useDataGrid<T>({
     [
       paginatedData,
       filteredData.length,
+      loading,
       page,
       pageSize,
       handlePageChange,
@@ -198,6 +208,7 @@ export default function useDataGrid<T>({
       addFilter,
       columns,
       filters,
+      onRowClick,
     ]
   );
 

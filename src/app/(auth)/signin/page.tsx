@@ -153,7 +153,9 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950" />
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950">
+          <Spinner />
+        </div>
       }
     >
       <LoginPageContent />

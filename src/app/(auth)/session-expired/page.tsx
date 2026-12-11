@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { sanitizeRedirectPath } from "@/contexts/authContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -63,7 +64,9 @@ export default function SessionExpiredPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950" />
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950">
+          <Spinner />
+        </div>
       }
     >
       <SessionExpiredContent />

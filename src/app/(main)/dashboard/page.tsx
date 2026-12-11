@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/contexts/authContext";
+import { useModal } from "@/contexts/modalContext";
 import {
   DocumentTextIcon,
   ClockIcon,
@@ -10,34 +11,16 @@ import {
 
 import Counter from "@/components/Counter";
 import DataGrid from "@/components/DataGrid";
+import Spinner from "@/components/Spinner";
 import { FilterOption } from "@/components/DataGridFilter";
+import { APPLICATION_STATUS_OPTIONS } from "@/constants/applicationStatus";
 import useDataGrid, { Column, ColumnType } from "@/hooks/useDataGrid";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import jobApplicationService from "@/api/services/jobApplicationService";
 import withAuth from "@/components/withAuth";
 import { JobApplication } from "@/types/models";
 import { useRouter } from "next/navigation";
-
-const columns: Column<JobApplication>[] = [
-  { key: "id", label: "ID", type: ColumnType.TEXT },
-  { key: "job_title", label: "Título", type: ColumnType.TEXT },
-  { key: "company_name", label: "Empresa", type: ColumnType.TEXT },
-  { key: "description", label: "Descrição", type: ColumnType.TEXT },
-  {
-    key: "status",
-    label: "Status",
-    type: ColumnType.CHOICE,
-    options: [
-      { value: "sent", color: "blue" },
-      { value: "ongoing", color: "yellow" },
-      { value: "completed", color: "green" },
-      { value: "failed", color: "red" },
-    ],
-  },
-  { key: "created_at", label: "Criado em", type: ColumnType.DATE },
-  { key: "updated_at", label: "Atualizado em", type: ColumnType.DATE },
-];
 
 const filters: FilterOption<JobApplication>[] = [
   { columnKey: "company_name", type: "select" },
@@ -47,27 +30,135 @@ const filters: FilterOption<JobApplication>[] = [
 
 function Dashboard() {
   const { user } = useAuth();
+  const { openErrorModal } = useModal();
   const router = useRouter();
   const [applications, setApplications] = useState<JobApplication[]>([]);
-  const grid = useDataGrid({ initialData: applications, columns, filters, onRowClick: (row) => router.push(`/job-applications/${row.id}`) });
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const handleStatusChange = useCallback(
+    async (application: JobApplication, newStatus: string) => {
+      const previousStatus = application.status;
+
+      // Optimistic update
+      setApplications((prev) =>
+        prev.map((item) =>
+          item.id === application.id ? { ...item, status: newStatus } : item
+        )
+      );
+
+      try {
+        const response = await jobApplicationService.updateJobApplication(
+          String(application.id),
+          { status: newStatus }
+        );
+        const updatedApp: JobApplication | undefined = response.data;
+        if (updatedApp) {
+          setApplications((prev) =>
+            prev.map((item) =>
+              item.id === application.id
+                ? {
+                    ...item,
+                    status: updatedApp.status || newStatus,
+                    updated_at: updatedApp.updated_at ?? item.updated_at,
+                  }
+                : item
+            )
+          );
+        }
+      } catch (error) {
+        console.error("Erro ao atualizar status:", error);
+        // Revert optimistic update
+        setApplications((prev) =>
+          prev.map((item) =>
+            item.id === application.id ? { ...item, status: previousStatus } : item
+          )
+        );
+        openErrorModal("Não foi possível atualizar o status da candidatura.");
+      }
+    },
+    [openErrorModal]
+  );
+
+  const columns = useMemo<Column<JobApplication>[]>(
+    () => [
+      {
+        key: "job_title",
+        label: "Vaga",
+        type: ColumnType.TEXT,
+        renderValue: (row) => {
+          const company = row.company_name?.trim();
+          const title = row.job_title?.trim();
+          if (company && title) return `${company} - ${title}`;
+          return company || title || "-";
+        },
+      },
+      {
+        key: "status",
+        label: "Status",
+        type: ColumnType.CHOICE,
+        options: APPLICATION_STATUS_OPTIONS.map(({ value, label, color }) => ({
+          value,
+          label,
+          color,
+        })),
+        onSelect: handleStatusChange,
+      },
+      { key: "description", label: "Descrição", type: ColumnType.TEXT, multiline: true },
+      { key: "created_at", label: "Criado em", type: ColumnType.DATE },
+      { key: "updated_at", label: "Atualizado em", type: ColumnType.DATE },
+    ],
+    [handleStatusChange]
+  );
+
+  const handleRowClick = useCallback(
+    (row: JobApplication) => router.push(`/job-applications/${row.id}`),
+    [router]
+  );
+
+  const grid = useDataGrid({
+    initialData: applications,
+    columns,
+    filters,
+    onRowClick: handleRowClick,
+  });
 
   useEffect(() => {
+    setIsLoading(true);
     jobApplicationService
       .getJobApplications()
       .then((response) => {
-        const formattedData: JobApplication[] = response.data.map((app: JobApplication) => ({
-          ...app,
-          status: app.status || "sent",
-        }));
+        const formattedData: JobApplication[] = response.data.map(
+          (app: JobApplication) => ({
+            ...app,
+            status: app.status || "draft",
+          })
+        );
 
         setApplications(formattedData);
-        grid.setData(formattedData);
       })
       .catch((error) => {
         console.error("Erro ao buscar aplicações: ", error);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const activeCount = useMemo(
+    () =>
+      applications.filter(
+        (app) => app.status === "sent" || app.status === "ongoing"
+      ).length,
+    [applications]
+  );
+
+  const successRate = useMemo(() => {
+    if (applications.length === 0) return "0%";
+    const completedCount = applications.filter(
+      (app) => app.status === "completed"
+    ).length;
+    return `${Math.round((completedCount / applications.length) * 100)}%`;
+  }, [applications]);
 
   return (
     <main className="min-h-screen w-full bg-neutral-950 px-4 pt-24 pb-20">
@@ -105,13 +196,13 @@ function Dashboard() {
               icon={<DocumentTextIcon className="h-6 w-6 text-neutral-400" />}
             />
             <Counter
-              title={"Análises em Andamento"}
-              count={1}
+              title={"Em Processo"}
+              count={activeCount}
               icon={<ClockIcon className="h-6 w-6 text-neutral-400" />}
             />
             <Counter
               title={"Taxa de Sucesso"}
-              count="20%"
+              count={successRate}
               icon={<CheckBadgeIcon className="h-6 w-6 text-neutral-400" />}
             />
           </div>
@@ -124,12 +215,21 @@ function Dashboard() {
                 Aplicações Recentes
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
-                Gerencie suas candidaturas.
+                Clique no status para atualizar em 1 clique ou na linha para editar detalhes.
               </p>
             </div>
 
             <div className="w-full overflow-hidden">
-              <DataGrid gridService={grid} />
+              {isLoading ? (
+                <div className="flex flex-col items-center justify-center gap-4 py-16">
+                  <Spinner />
+                  <p className="text-xs font-medium uppercase tracking-widest text-neutral-400">
+                    Carregando candidaturas...
+                  </p>
+                </div>
+              ) : (
+                <DataGrid gridService={grid} />
+              )}
             </div>
           </div>
         </section>

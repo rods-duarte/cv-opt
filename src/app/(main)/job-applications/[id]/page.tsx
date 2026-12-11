@@ -5,6 +5,17 @@ import resumeService from "@/api/services/resumeService";
 import Form from "@/components/Form";
 import Spinner from "@/components/Spinner";
 import withAuth from "@/components/withAuth";
+import {
+  APPLICATION_STATUS_MAP,
+  APPLICATION_STATUS_OPTIONS,
+} from "@/constants/applicationStatus";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "@headlessui/react";
+import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
 import { useModal } from "@/contexts/modalContext";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import {
@@ -45,7 +56,7 @@ interface JobApplicationFields extends Omit<JobApplication, "resume"> {
 function flattenApplication(app: JobApplication): JobApplicationFields {
   return {
     ...app,
-    status: app.status || "sent",
+    status: app.status || "draft",
     resume_name: app.resume?.name || "",
     resume_email: app.resume?.email || "",
     resume_phone: app.resume?.phone || "",
@@ -156,8 +167,8 @@ function JobApplicationPage() {
   const [activeTab, setActiveTab] = useState<"job" | "resume">("job");
   const [showReoptimizeModal, setShowReoptimizeModal] = useState(false);
   const [reoptimizeInstructions, setReoptimizeInstructions] = useState("");
-  const [reoptimizeLanguage, setReoptimizeLanguage] = useState<"pt-BR" | "en-US" | "es">("pt-BR");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   const { openErrorModal, openModal, openLoadingModal, closeModal } = useModal();
 
@@ -181,14 +192,6 @@ function JobApplicationPage() {
       sectionId: "job_info",
     },
     {
-      id: "status",
-      label: "Status",
-      type: "text",
-      required: true,
-      width: 6,
-      sectionId: "job_info",
-    },
-    {
       id: "location",
       label: "Location",
       type: "location",
@@ -202,7 +205,7 @@ function JobApplicationPage() {
       label: "Experience Level",
       type: "text",
       required: false,
-      width: 12,
+      width: 6,
       placeholder: "Ex: Junior, Mid, Senior",
       sectionId: "job_info",
     },
@@ -499,13 +502,24 @@ function JobApplicationPage() {
     }
   };
 
+  useEffect(() => {
+    if (!showReoptimizeModal && !showDeleteModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowReoptimizeModal(false);
+        setShowDeleteModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showReoptimizeModal, showDeleteModal]);
+
   const handleConfirmReoptimize = async () => {
     setShowReoptimizeModal(false);
     try {
       openLoadingModal();
       const response = await jobApplicationService.reoptimizeJobApplication(id, {
         instructions: reoptimizeInstructions.trim() || undefined,
-        language: reoptimizeLanguage,
       });
       const updatedApp: JobApplication = response.data;
       const flattened = flattenApplication(updatedApp);
@@ -521,6 +535,26 @@ function JobApplicationPage() {
       console.error("Error re-optimizing application:", error);
       const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
       openErrorModal(detail || "Erro ao re-otimizar o currículo. Tente novamente mais tarde.");
+    }
+  };
+
+  const handleQuickStatusChange = async (newStatus: string) => {
+    const previousStatus = initialData?.status || "draft";
+    if (newStatus === previousStatus || isUpdatingStatus) return;
+
+    setIsUpdatingStatus(true);
+    jobApplicationForm.setValue("status", newStatus);
+    setInitialData((prev) => (prev ? { ...prev, status: newStatus } : prev));
+
+    try {
+      await jobApplicationService.updateJobApplication(id, { status: newStatus });
+    } catch (error) {
+      console.error("Error updating status:", error);
+      jobApplicationForm.setValue("status", previousStatus);
+      setInitialData((prev) => (prev ? { ...prev, status: previousStatus } : prev));
+      openErrorModal("Não foi possível atualizar o status da candidatura.");
+    } finally {
+      setIsUpdatingStatus(false);
     }
   };
 
@@ -563,11 +597,56 @@ function JobApplicationPage() {
             {loading ? (
               <div className="h-5 w-48 bg-neutral-800 rounded-md animate-pulse mt-2"></div>
             ) : (
-              <p className="mt-2 text-sm sm:text-base text-neutral-400">
-                {initialData?.company_name
-                  ? `Candidatura para ${initialData.company_name}`
-                  : "Edite as informações base e do currículo."}
-              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                <p className="text-sm sm:text-base text-neutral-400">
+                  {initialData?.company_name
+                    ? `Candidatura para ${initialData.company_name}`
+                    : "Edite as informações base e do currículo."}
+                </p>
+
+                {(() => {
+                  const currentStatus = initialData?.status || "draft";
+                  const activeOpt =
+                    APPLICATION_STATUS_MAP[currentStatus] ||
+                    APPLICATION_STATUS_OPTIONS[0];
+
+                  return (
+                    <Listbox
+                      value={currentStatus}
+                      onChange={(selected) => void handleQuickStatusChange(selected)}
+                      disabled={isUpdatingStatus}
+                    >
+                      <ListboxButton
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider transition-opacity hover:opacity-85 outline-none focus:ring-2 focus:ring-neutral-600 cursor-pointer disabled:opacity-60 ${activeOpt.badgeClass}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${activeOpt.dotClass}`} />
+                        <span>{activeOpt.label}</span>
+                        <ChevronDownIcon className="h-3.5 w-3.5 opacity-75" />
+                      </ListboxButton>
+
+                      <ListboxOptions
+                        anchor="bottom start"
+                        modal={false}
+                        className="z-40 mt-1.5 w-44 rounded-xl border border-neutral-800 bg-neutral-900 p-1.5 text-xs shadow-2xl focus:outline-none"
+                      >
+                        {APPLICATION_STATUS_OPTIONS.map((opt) => (
+                          <ListboxOption
+                            key={opt.value}
+                            value={opt.value}
+                            className="group/opt flex cursor-pointer select-none items-center justify-between rounded-lg px-3 py-2 text-neutral-200 transition-colors data-[focus]:bg-neutral-800 data-[focus]:text-white"
+                          >
+                            <span className="flex items-center gap-2 font-medium group-data-[selected]/opt:font-semibold">
+                              <span className={`h-2 w-2 rounded-full ${opt.dotClass}`} />
+                              {opt.label}
+                            </span>
+                            <CheckIcon className="invisible h-3.5 w-3.5 text-neutral-100 group-data-[selected]/opt:visible" />
+                          </ListboxOption>
+                        ))}
+                      </ListboxOptions>
+                    </Listbox>
+                  );
+                })()}
+              </div>
             )}
           </div>
 
@@ -722,9 +801,9 @@ function JobApplicationPage() {
       {/* Form */}
       <div className="max-w-5xl mx-auto flex flex-col items-center px-4 sm:px-6">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-32 opacity-60 animate-pulse">
+          <div className="flex flex-col items-center justify-center gap-4 py-32">
             <Spinner />
-            <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase mt-4">
+            <p className="text-sm font-medium text-neutral-400 tracking-widest uppercase">
               Carregando informações...
             </p>
           </div>
@@ -744,73 +823,79 @@ function JobApplicationPage() {
       {showReoptimizeModal && (
         <div
           onClick={() => setShowReoptimizeModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reoptimize-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-6 shadow-2xl"
+            className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-7 shadow-[0_0_40px_rgba(0,0,0,0.6)] animate-in zoom-in-95 duration-200"
           >
             <button
               type="button"
               onClick={() => setShowReoptimizeModal(false)}
-              className="absolute right-4 top-4 rounded-full p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-white"
+              className="absolute right-4 top-4 rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white cursor-pointer"
               aria-label="Fechar"
             >
               <XMarkIcon className="h-5 w-5" />
             </button>
 
-            <div className="flex items-center gap-2.5 mb-2">
-              <SparklesIcon className="h-5 w-5 text-sky-400" />
-              <h3 className="text-lg font-bold text-neutral-100">
-                Re-otimizar Currículo
-              </h3>
-            </div>
-            <p className="text-sm text-neutral-400 mb-5">
-              A IA vai gerar uma nova versão adaptada usando seu perfil atual e os dados desta vaga.
-            </p>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Idioma do currículo
-                </label>
-                <select
-                  value={reoptimizeLanguage}
-                  onChange={(e) => setReoptimizeLanguage(e.target.value as "pt-BR" | "en-US" | "es")}
-                  className="w-full h-11 px-4 rounded-xl bg-neutral-950 text-neutral-100 border border-neutral-800 text-sm outline-none focus:border-sky-500"
-                >
-                  <option value="pt-BR">Português (Brasil)</option>
-                  <option value="en-US">Inglês (US)</option>
-                  <option value="es">Espanhol</option>
-                </select>
+            <div className="flex items-start gap-3.5 pr-8">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-200">
+                <SparklesIcon className="h-5 w-5" />
               </div>
-
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
+                <h3
+                  id="reoptimize-modal-title"
+                  className="text-lg font-bold tracking-tight text-neutral-100"
+                >
+                  Re-otimizar Currículo
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+                  A IA vai gerar uma nova versão usando seu perfil atual e os dados desta vaga.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <label
+                  htmlFor="reoptimize-instructions"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400"
+                >
                   Instruções adicionais (opcional)
                 </label>
-                <textarea
-                  value={reoptimizeInstructions}
-                  onChange={(e) => setReoptimizeInstructions(e.target.value)}
-                  placeholder="Ex: Destaque mais minha experiência em Python/FastAPI e liderança de projetos..."
-                  rows={4}
-                  className="w-full p-3.5 rounded-xl bg-neutral-950 text-neutral-100 placeholder-neutral-600 border border-neutral-800 text-sm outline-none resize-none focus:border-sky-500"
-                />
+                <span className="text-[11px] tabular-nums text-neutral-500">
+                  {reoptimizeInstructions.length}/1000
+                </span>
               </div>
+              <textarea
+                id="reoptimize-instructions"
+                value={reoptimizeInstructions}
+                onChange={(e) => setReoptimizeInstructions(e.target.value)}
+                maxLength={1000}
+                placeholder="Ex: Destaque mais minha experiência em Python/FastAPI e projetos de arquitetura..."
+                rows={4}
+                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none resize-none transition-all focus:border-neutral-600 focus:ring-4 focus:ring-neutral-800/60"
+              />
+              <p className="mt-2 text-xs text-neutral-500">
+                A versão atual do currículo desta candidatura será substituída pela nova geração.
+              </p>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-800/80 pt-5">
               <button
                 type="button"
                 onClick={() => setShowReoptimizeModal(false)}
-                className="rounded-xl border border-neutral-700 bg-neutral-800 px-5 py-2.5 text-sm font-semibold text-neutral-200 hover:bg-neutral-700"
+                className="rounded-xl border border-neutral-800 bg-transparent px-5 py-2.5 text-sm font-semibold text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-800 hover:text-white cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReoptimize}
-                className="flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-400"
+                className="flex items-center gap-2 rounded-xl bg-neutral-100 px-5 py-2.5 text-sm font-semibold !text-neutral-900 transition-all hover:bg-white active:scale-[0.98] cursor-pointer"
               >
                 <SparklesIcon className="h-4 w-4" />
                 Re-otimizar agora

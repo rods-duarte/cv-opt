@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { useAuth } from "@/contexts/authContext";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -26,8 +27,8 @@ export default function withAuth<P extends object>(Component: React.ComponentTyp
 
     if (loading) {
       return (
-        <div className="flex justify-center items-center min-h-[70vh] w-full">
-          <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-950">
+          <Spinner />
         </div>
       );
     }

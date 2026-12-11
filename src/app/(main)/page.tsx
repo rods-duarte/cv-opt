@@ -19,28 +19,10 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { useAuth } from "@/contexts/authContext";
+import { APPLICATION_STATUS_MAP } from "@/constants/applicationStatus";
 import jobApplicationService from "@/api/services/jobApplicationService";
 import profileService from "@/api/services/profileService";
 import { JobApplication } from "@/types/models";
-
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  sent: {
-    label: "Enviada",
-    className: "bg-sky-500/10 text-sky-400 border-sky-500/20",
-  },
-  ongoing: {
-    label: "Em andamento",
-    className: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  },
-  completed: {
-    label: "Concluída",
-    className: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  },
-  failed: {
-    label: "Encerrada",
-    className: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-  },
-};
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -124,7 +106,7 @@ export default function Home() {
 
   const recentApplications = applications.slice(0, 6);
   const activeCount = applications.filter(
-    (app) => app.status === "sent" || app.status === "ongoing" || !app.status
+    (app) => app.status === "sent" || app.status === "ongoing"
   ).length;
   const completedCount = applications.filter((app) => app.status === "completed").length;
 
@@ -317,10 +299,13 @@ export default function Home() {
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {recentApplications.map((app) => {
-                  const statusConfig = STATUS_STYLES[app.status] || {
-                    label: app.status || "Enviada",
-                    className: "bg-neutral-800/60 text-neutral-300 border-neutral-700",
-                  };
+                  const matchedStatus = APPLICATION_STATUS_MAP[app.status];
+                  const statusConfig = matchedStatus
+                    ? { label: matchedStatus.label, className: matchedStatus.badgeClass }
+                    : {
+                        label: app.status || "Rascunho",
+                        className: "bg-neutral-800/60 text-neutral-300 border-neutral-700",
+                      };
                   const skills = app.required_skills || [];
 
                   return (

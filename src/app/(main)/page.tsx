@@ -19,7 +19,11 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { useAuth } from "@/contexts/authContext";
-import { APPLICATION_STATUS_MAP } from "@/constants/applicationStatus";
+import {
+  APPLICATION_STATUS_MAP,
+  ApplicationStatus,
+  normalizeApplicationStatus,
+} from "@/constants/applicationStatus";
 import jobApplicationService from "@/api/services/jobApplicationService";
 import profileService from "@/api/services/profileService";
 import { JobApplication } from "@/types/models";
@@ -106,9 +110,13 @@ export default function Home() {
 
   const recentApplications = applications.slice(0, 6);
   const activeCount = applications.filter(
-    (app) => app.status === "sent" || app.status === "ongoing"
+    (app) =>
+      app.status === ApplicationStatus.SENT ||
+      app.status === ApplicationStatus.ONGOING
   ).length;
-  const completedCount = applications.filter((app) => app.status === "completed").length;
+  const completedCount = applications.filter(
+    (app) => app.status === ApplicationStatus.COMPLETED
+  ).length;
 
   return (
     <div className="min-h-screen w-full bg-neutral-950 px-4 pt-24 pb-24 sm:px-8">
@@ -299,13 +307,12 @@ export default function Home() {
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {recentApplications.map((app) => {
-                  const matchedStatus = APPLICATION_STATUS_MAP[app.status];
-                  const statusConfig = matchedStatus
-                    ? { label: matchedStatus.label, className: matchedStatus.badgeClass }
-                    : {
-                        label: app.status || "Rascunho",
-                        className: "bg-neutral-800/60 text-neutral-300 border-neutral-700",
-                      };
+                  const normalizedStatus = normalizeApplicationStatus(app.status);
+                  const matchedStatus = APPLICATION_STATUS_MAP[normalizedStatus];
+                  const statusConfig = {
+                    label: matchedStatus.label,
+                    className: matchedStatus.badgeClass,
+                  };
                   const skills = app.required_skills || [];
 
                   return (

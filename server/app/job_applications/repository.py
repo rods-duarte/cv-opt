@@ -2,7 +2,7 @@ import json
 from typing import Any, Dict, Optional
 from prisma import Client, Json
 from app.resumes.schemas import ResumeSchema
-from .schemas import AIInsights, JobApplication, UpdateJobApplication
+from .schemas import AIInsights, ApplicationStatus, JobApplication, UpdateJobApplication
 
 class JobApplicationsRepository:
     def __init__(self, prisma: Client):
@@ -181,7 +181,7 @@ class JobApplicationsRepository:
             "location": data_dict.get("location"),
             "required_skills": wrap_json(data_dict.get("required_skills")),
             "preferred_skills": wrap_json(data_dict.get("preferred_skills")),
-            "status": data_dict.get("status") or "draft",
+            "status": data_dict.get("status") or ApplicationStatus.DRAFT.value,
         }
         return prisma_data
 
@@ -223,6 +223,12 @@ class JobApplicationsRepository:
             except Exception:
                 pref_skills = []
 
+        raw_status = job_application_record.status
+        try:
+            parsed_status = ApplicationStatus(raw_status) if raw_status else ApplicationStatus.DRAFT
+        except ValueError:
+            parsed_status = ApplicationStatus.DRAFT
+
         return JobApplication(
             id=job_application_record.id,
             resume_id=job_application_record.resume_id,
@@ -235,7 +241,7 @@ class JobApplicationsRepository:
             location=job_application_record.location,
             employment_type=job_application_record.employment_type,
             description=job_application_record.description,
-            status=job_application_record.status,
+            status=parsed_status,
             created_at=job_application_record.created_at,
             updated_at=job_application_record.updated_at,
             resume=resume_obj,

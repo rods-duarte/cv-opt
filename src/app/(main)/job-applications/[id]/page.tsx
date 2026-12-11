@@ -8,6 +8,8 @@ import withAuth from "@/components/withAuth";
 import {
   APPLICATION_STATUS_MAP,
   APPLICATION_STATUS_OPTIONS,
+  ApplicationStatus,
+  normalizeApplicationStatus,
 } from "@/constants/applicationStatus";
 import {
   Listbox,
@@ -56,7 +58,7 @@ interface JobApplicationFields extends Omit<JobApplication, "resume"> {
 function flattenApplication(app: JobApplication): JobApplicationFields {
   return {
     ...app,
-    status: app.status || "draft",
+    status: normalizeApplicationStatus(app.status),
     resume_name: app.resume?.name || "",
     resume_email: app.resume?.email || "",
     resume_phone: app.resume?.phone || "",
@@ -538,8 +540,8 @@ function JobApplicationPage() {
     }
   };
 
-  const handleQuickStatusChange = async (newStatus: string) => {
-    const previousStatus = initialData?.status || "draft";
+  const handleQuickStatusChange = async (newStatus: ApplicationStatus) => {
+    const previousStatus = initialData?.status ?? ApplicationStatus.DRAFT;
     if (newStatus === previousStatus || isUpdatingStatus) return;
 
     setIsUpdatingStatus(true);
@@ -605,7 +607,7 @@ function JobApplicationPage() {
                 </p>
 
                 {(() => {
-                  const currentStatus = initialData?.status || "draft";
+                  const currentStatus = initialData?.status ?? ApplicationStatus.DRAFT;
                   const activeOpt =
                     APPLICATION_STATUS_MAP[currentStatus] ||
                     APPLICATION_STATUS_OPTIONS[0];
@@ -613,7 +615,9 @@ function JobApplicationPage() {
                   return (
                     <Listbox
                       value={currentStatus}
-                      onChange={(selected) => void handleQuickStatusChange(selected)}
+                      onChange={(selected: ApplicationStatus) =>
+                        void handleQuickStatusChange(selected)
+                      }
                       disabled={isUpdatingStatus}
                     >
                       <ListboxButton

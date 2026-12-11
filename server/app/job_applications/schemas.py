@@ -1,8 +1,17 @@
+from enum import Enum
 from pydantic import BaseModel, Field
 from typing import Any, Dict, Optional
 from datetime import datetime
 
 from app.resumes.schemas import ResumeSchema
+
+
+class ApplicationStatus(str, Enum):
+    DRAFT = "draft"
+    SENT = "sent"
+    ONGOING = "ongoing"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 
 class AIInsights(BaseModel):
@@ -26,7 +35,7 @@ class JobApplication(BaseModel):
     experience_level: Optional[str] = None
     employment_type: Optional[str] = None
     description: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[ApplicationStatus] = None
     resume: Optional[ResumeSchema] = None
     ai_insights: Optional[AIInsights] = None
 
@@ -52,5 +61,5 @@ class UpdateJobApplication(BaseModel):
     experience_level: Optional[str] = None
     employment_type: Optional[str] = None
     description: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[ApplicationStatus] = None
     resume: Optional[ResumeSchema] = None

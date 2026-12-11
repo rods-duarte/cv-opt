@@ -1,3 +1,7 @@
+import { ApplicationStatus } from "@/constants/applicationStatus";
+
+export { ApplicationStatus };
+
 export interface ProfileExperienceItem {
   job_title: string;
   company: string;
@@ -93,7 +97,7 @@ export interface JobApplication {
   experience_level: string | null;
   employment_type: string | null;
   description: string | null;
-  status: string;
+  status: ApplicationStatus;
   created_at: string;
   updated_at: string | null;
   resume: Resume | null;
@@ -114,6 +118,6 @@ export interface UpdateJobApplicationPayload {
   experience_level?: string | null;
   employment_type?: string | null;
   description?: string | null;
-  status?: string;
+  status?: ApplicationStatus;
   resume?: Resume;
 }

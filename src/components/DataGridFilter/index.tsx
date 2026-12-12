@@ -1,18 +1,23 @@
-import { Listbox, Transition, ListboxOptions, ListboxOption, ListboxButton } from "@headlessui/react";
-import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
-import { Fragment } from "react";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "@headlessui/react";
+import { CheckIcon, ChevronUpDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
+import { DateRange } from "react-day-picker";
 import DateRangePicker from "../DateRangePicker";
-
-interface Props<T> {
-  config: FilterOption<T>[];
-  appliedFilters: Partial<Record<keyof T, any>>;
-  pendingFilters: Partial<Record<keyof T, any>>;
-  addFilter: (key: keyof T, value: any) => void;
-  data: T[];
-}
+import type {
+  Column,
+  FiltersMap,
+  FilterValue,
+} from "@/hooks/useDataGrid";
+import { isDateRangeValue } from "@/hooks/useDataGrid";
 
 interface BaseFilterOption<T> {
   columnKey: keyof T;
+  label?: string;
+  placeholder?: string;
 }
 
 interface SelectFilterOption<T> extends BaseFilterOption<T> {
@@ -27,112 +32,184 @@ interface RangeFilter<T> extends BaseFilterOption<T> {
   type: "range";
 }
 
-export type FilterOption<T> = SelectFilterOption<T> | DateFilter<T> | RangeFilter<T>;
+export type FilterOption<T> =
+  | SelectFilterOption<T>
+  | DateFilter<T>
+  | RangeFilter<T>;
+
+interface Props<T> {
+  config: FilterOption<T>[];
+  columns?: Column<T>[];
+  pendingFilters: FiltersMap<T>;
+  addFilter: (key: keyof T, value: FilterValue) => void;
+  data: T[];
+}
+
+interface SelectFilterProps {
+  label: string;
+  placeholder?: string;
+  options: string[];
+  selectedOptions: string[];
+  onChange: (value: string[]) => void;
+}
+
+function SelectFilter({
+  label,
+  placeholder = "Todos",
+  options,
+  selectedOptions,
+  onChange,
+}: Readonly<SelectFilterProps>) {
+  const hasSelection = selectedOptions.length > 0;
+
+  let displayText = placeholder;
+  if (selectedOptions.length === 1) {
+    displayText = selectedOptions[0];
+  } else if (selectedOptions.length === 2) {
+    displayText = selectedOptions.join(", ");
+  } else if (selectedOptions.length > 2) {
+    displayText = `${selectedOptions[0]} +${selectedOptions.length - 1}`;
+  }
+
+  return (
+    <div className="w-full">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+        {label}
+      </span>
+      <Listbox value={selectedOptions} onChange={onChange} multiple>
+        <div className="relative">
+          <ListboxButton
+            className={`relative flex w-full cursor-pointer items-center justify-between rounded-xl border border-neutral-800 bg-neutral-950/70 py-2.5 pl-3.5 text-left text-xs font-medium transition-colors hover:border-neutral-700 focus:border-neutral-500 focus:outline-none ${
+              hasSelection ? "pr-14 text-neutral-100" : "pr-10 text-neutral-500"
+            }`}
+          >
+            <span className="block truncate">{displayText}</span>
+          </ListboxButton>
+
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center gap-1 pr-2.5">
+            {hasSelection && (
+              <button
+                type="button"
+                aria-label={`Limpar ${label}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange([]);
+                }}
+                className="pointer-events-auto rounded-md p-0.5 text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-neutral-200 cursor-pointer"
+              >
+                <XMarkIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <ChevronUpDownIcon
+              className="h-4 w-4 text-neutral-500"
+              aria-hidden="true"
+            />
+          </div>
+
+          <ListboxOptions
+            anchor={{ to: "bottom start", gap: 6, padding: 8 }}
+            modal={false}
+            transition
+            className="z-50 max-h-60 w-[var(--button-width)] overflow-auto custom-scrollbar rounded-xl border border-neutral-800 bg-neutral-900 p-1 text-xs shadow-2xl transition duration-100 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 focus:outline-none"
+          >
+            {options.length === 0 ? (
+              <div className="px-3 py-2.5 text-center text-neutral-500">
+                Nenhuma opção disponível
+              </div>
+            ) : (
+              options.map((option) => (
+                <ListboxOption
+                  key={option}
+                  value={option}
+                  className="group/opt flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-neutral-300 transition-colors data-[focus]:bg-neutral-800 data-[focus]:text-white"
+                >
+                  <span className="block truncate font-normal group-data-[selected]/opt:font-semibold group-data-[selected]/opt:text-white">
+                    {option}
+                  </span>
+                  <CheckIcon
+                    className="invisible h-3.5 w-3.5 shrink-0 text-neutral-100 group-data-[selected]/opt:visible"
+                    aria-hidden="true"
+                  />
+                </ListboxOption>
+              ))
+            )}
+          </ListboxOptions>
+        </div>
+      </Listbox>
+    </div>
+  );
+}
+
+export function resolveFilterLabel<T>(
+  filter: FilterOption<T>,
+  columns?: Column<T>[]
+): string {
+  if (filter.label) return filter.label;
+  const matchedCol = columns?.find((c) => c.key === filter.columnKey);
+  if (matchedCol?.label) return matchedCol.label;
+  return String(filter.columnKey);
+}
 
 export default function DataGridFilter<T>({
   config,
+  columns,
   pendingFilters,
   addFilter,
-  data
+  data,
 }: Readonly<Props<T>>) {
-  const SelectFilter = ({
-    columnKey,
-    options,
-  }: {
-    columnKey: keyof T;
-    options: any[];
-  }) => {
-    const selectedOptions = pendingFilters[columnKey] || [];
-
-    return (
-      <div className="w-full">
-        <Listbox
-          value={selectedOptions}
-          onChange={(value) => addFilter(columnKey, value)}
-          multiple 
-        >
-          <div className="relative">
-            <span className="mb-1 block text-sm font-medium text-neutral-400">
-              {String(columnKey)}
-            </span>
-            <ListboxButton className="relative w-full cursor-default rounded-lg border border-neutral-700 bg-neutral-900 py-2 pl-3 pr-10 text-left text-white shadow-md transition-colors hover:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-sky-500">
-              <span className="block truncate">
-                {selectedOptions.length > 0
-                  ? selectedOptions.join(", ")
-                  : "Todos"}
-              </span>
-              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
-                <ChevronUpDownIcon
-                  className="h-5 w-5 text-gray-400"
-                  aria-hidden="true"
-                />
-              </span>
-            </ListboxButton>
-            
-            <Transition
-              as={Fragment}
-              leave="transition ease-in duration-100"
-              leaveFrom="opacity-100"
-              leaveTo="opacity-0"
-            >
-              <ListboxOptions className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-neutral-700 bg-neutral-800 py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-                {options.map((option) => (
-                  <ListboxOption
-                    key={option}
-                    value={option}
-                    className={({ active }) =>
-                      `relative cursor-default select-none py-2 pl-10 pr-4 ${
-                        active ? "bg-sky-600 text-white" : "text-neutral-200"
-                      }`
-                    }
-                  >
-                    {({ selected }) => (
-                      <>
-                        <span
-                          className={`block truncate ${
-                            selected ? "font-medium" : "font-normal"
-                          }`}
-                        >
-                          {option}
-                        </span>
-                        {selected ? (
-                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-sky-400">
-                            <CheckIcon className="h-5 w-5" aria-hidden="true" />
-                          </span>
-                        ) : null}
-                      </>
-                    )}
-                  </ListboxOption>
-                ))}
-              </ListboxOptions>
-            </Transition>
-          </div>
-        </Listbox>
-      </div>
-    );
-  };
-
   return (
     <div className="flex flex-col gap-4">
       {config.map((filter) => {
+        const label = resolveFilterLabel(filter, columns);
+
         switch (filter.type) {
           case "select": {
-            const options = [...new Set(data.map((item) => item[filter.columnKey]))].filter(Boolean) as any[];
-            
+            const options = [
+              ...new Set(
+                data
+                  .map((item) => item[filter.columnKey])
+                  .filter((val) => val !== null && val !== undefined && String(val).trim() !== "")
+                  .map((val) => String(val))
+              ),
+            ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+            const current = pendingFilters[filter.columnKey];
+            const selectedOptions = Array.isArray(current) ? current : [];
+
             return (
               <SelectFilter
-                key={filter.columnKey as string}
-                columnKey={filter.columnKey}
+                key={String(filter.columnKey)}
+                label={label}
+                placeholder={filter.placeholder}
                 options={options}
+                selectedOptions={selectedOptions}
+                onChange={(value) => addFilter(filter.columnKey, value)}
               />
             );
           }
-          case "date":
+
+          case "date": {
+            const current = pendingFilters[filter.columnKey];
+            const dateValue: DateRange | undefined = isDateRangeValue(current)
+              ? { from: current.from, to: current.to }
+              : undefined;
+
             return (
-              <DateRangePicker key={filter.columnKey as string} label={String(filter.columnKey)} onChange={(range) => {
-                addFilter(filter.columnKey, {from: range?.from, to: range?.to});
-              }} />
+              <DateRangePicker
+                key={String(filter.columnKey)}
+                label={label}
+                placeholder={filter.placeholder}
+                value={dateValue}
+                onChange={(range) =>
+                  addFilter(
+                    filter.columnKey,
+                    range ? { from: range.from, to: range.to } : null
+                  )
+                }
+              />
             );
+          }
+
           default:
             return null;
         }

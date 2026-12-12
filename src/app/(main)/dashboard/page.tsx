@@ -26,8 +26,8 @@ import { JobApplication } from "@/types/models";
 import { useRouter } from "next/navigation";
 
 const filters: FilterOption<JobApplication>[] = [
-  { columnKey: "company_name", type: "select" },
-  { columnKey: "created_at", type: "date" },
+  { columnKey: "company_name", label: "Empresa", placeholder: "Todas as empresas", type: "select" },
+  { columnKey: "created_at", label: "Criado em", type: "date" },
 ];
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -517,7 +517,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <div className="w-full overflow-hidden">
+            <div className="w-full">
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16">
                   <Spinner />

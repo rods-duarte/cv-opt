@@ -9,6 +9,16 @@ import {
 } from "react";
 import dayjs from "dayjs";
 
+export type DateRangeFilterValue = { from?: Date; to?: Date };
+export type FilterValue =
+  | string[]
+  | DateRangeFilterValue
+  | string
+  | number
+  | null
+  | undefined;
+export type FiltersMap<T> = Partial<Record<keyof T, FilterValue>>;
+
 interface DataGridConfig<T> {
   initialPage?: number;
   initialPageSize?: number;
@@ -21,6 +31,7 @@ interface DataGridConfig<T> {
 
 export interface GridService<T> {
   data: T[];
+  rawData: T[];
   totalItems: number;
   loading: boolean;
   page: number;
@@ -31,11 +42,14 @@ export interface GridService<T> {
   handlePageChange: (newPage: number) => void;
   searchTerm: string;
   setSearchTerm: Dispatch<SetStateAction<string>>;
-  appliedFilters: Partial<T>;
-  pendingFilters: Partial<T>;
+  appliedFilters: FiltersMap<T>;
+  pendingFilters: FiltersMap<T>;
   setData: Dispatch<SetStateAction<T[]>>;
   applyFilters: () => void;
-  addFilter: (key: keyof T, value: any) => void;
+  clearFilters: () => void;
+  removeFilter: (key: keyof T) => void;
+  resetPendingFilters: () => void;
+  addFilter: (key: keyof T, value: FilterValue) => void;
   onRowClick?: (row: T) => void;
 }
 
@@ -76,6 +90,22 @@ export interface TextColumn<T> extends BaseColumn<T> {
 
 export type Column<T> = TextColumn<T> | DateColumn<T> | ChoiceColumn<T>;
 
+export function isDateRangeValue(value: FilterValue): value is DateRangeFilterValue {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    ("from" in value || "to" in value)
+  );
+}
+
+export function isActiveFilterValue(value: FilterValue): boolean {
+  if (value === null || value === undefined || value === "") return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (isDateRangeValue(value)) return Boolean(value.from || value.to);
+  return true;
+}
+
 export default function useDataGrid<T>({
   initialPage = 1,
   initialPageSize = 10,
@@ -83,72 +113,66 @@ export default function useDataGrid<T>({
   initialData,
   columns,
   filters,
-  onRowClick
+  onRowClick,
 }: DataGridConfig<T>) {
   const [data, setData] = useState<T[]>(initialData);
-  const [loading, setLoading] = useState<boolean>(false);
   const [page, setPage] = useState<number>(initialPage);
-  const [pageSize, setPageSize] = useState<number>(initialPageSize);
+  const loading = false;
+  const pageSize = initialPageSize;
 
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [appliedFilters, setAppliedFilters] = useState<Partial<T>>({});
-  const [pendingFilters, setPendingFilters] = useState<Partial<T>>({});
+  const [appliedFilters, setAppliedFilters] = useState<FiltersMap<T>>({});
+  const [pendingFilters, setPendingFilters] = useState<FiltersMap<T>>({});
 
   useEffect(() => {
     setData(initialData);
   }, [initialData]);
 
-
   const filteredData = useMemo(() => {
     let result = [...data];
 
     if (searchTerm) {
-      result = result.filter((item) => {
-        return Object.values(item as object).some((value) =>
-          String(value).toLowerCase().includes(searchTerm.toLowerCase())
-        );
-      });
+      const normalizedSearch = searchTerm.toLowerCase();
+      result = result.filter((item) =>
+        Object.values(item as object).some((value) =>
+          String(value ?? "").toLowerCase().includes(normalizedSearch)
+        )
+      );
     }
 
-    console.log("🚀 ~ useDataGrid ~ appliedFilters:", appliedFilters);
-    Object.entries(appliedFilters).forEach(([key, value]) => {
-      if (value) {
-        // Type guard for range filter objects
-        if (
-          typeof value === "object" &&
-          value !== null &&
-          ("from" in value || "to" in value)
-        ) {
-          const { from, to } = value as { from?: Date; to?: Date };
+    (Object.entries(appliedFilters) as [keyof T, FilterValue][]).forEach(
+      ([key, value]) => {
+        if (!isActiveFilterValue(value)) return;
 
-          const fromDate = from ? dayjs(from).startOf("day") : null;
-          console.log("🚀 ~ useDataGrid ~ fromDate:", fromDate)
-          const toDate = to ? dayjs(to).endOf("day") : null;
-          console.log("🚀 ~ useDataGrid ~ toDate:", toDate)
+        if (isDateRangeValue(value)) {
+          const fromDate = value.from ? dayjs(value.from).startOf("day") : null;
+          const toDate = value.to ? dayjs(value.to).endOf("day") : null;
 
           result = result.filter((item) => {
-            const itemDateValue = item[key as keyof T];
-            console.log("🚀 ~ useDataGrid ~ itemDateValue:", itemDateValue)
-            if (!itemDateValue) return false; 
+            const itemDateValue = item[key];
+            if (!itemDateValue) return false;
 
             const itemDate = dayjs(String(itemDateValue));
-            console.log("🚀 ~ useDataGrid ~ itemDate:", itemDate)
-            if (!itemDate.isValid()) return false; 
+            if (!itemDate.isValid()) return false;
 
-            const isAfterFrom = fromDate ? itemDate.isAfter(fromDate)|| itemDate.isSame(fromDate, 'day') : true;
-            const isBeforeTo = toDate ? itemDate.isBefore(toDate)|| itemDate.isSame(toDate, 'day') : true;
+            const isAfterFrom = fromDate
+              ? itemDate.isAfter(fromDate) || itemDate.isSame(fromDate, "day")
+              : true;
+            const isBeforeTo = toDate
+              ? itemDate.isBefore(toDate) || itemDate.isSame(toDate, "day")
+              : true;
 
             return isAfterFrom && isBeforeTo;
           });
         } else if (Array.isArray(value)) {
           result = result.filter((item) =>
-            value.includes(item[key as keyof T])
+            value.includes(String(item[key] ?? ""))
           );
         } else {
-          result = result.filter((item) => item[key as keyof T] === value);
+          result = result.filter((item) => item[key] === value);
         }
       }
-    });
+    );
 
     return result;
   }, [data, searchTerm, appliedFilters]);
@@ -175,21 +199,49 @@ export default function useDataGrid<T>({
   }, []);
 
   const applyFilters = useCallback(() => {
-    console.log("Applying filters:", pendingFilters);
     setAppliedFilters(pendingFilters);
   }, [pendingFilters]);
 
-  const addFilter = useCallback((key: keyof T, value: any) => {
-    if (Array.isArray(value) && value.length === 0) {
-      value = null;
-    }
+  const clearFilters = useCallback(() => {
+    setPendingFilters({});
+    setAppliedFilters({});
+  }, []);
 
-    setPendingFilters((prev) => ({ ...prev, [key]: value }));
+  const removeFilter = useCallback((key: keyof T) => {
+    setPendingFilters((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setAppliedFilters((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const resetPendingFilters = useCallback(() => {
+    setPendingFilters(appliedFilters);
+  }, [appliedFilters]);
+
+  const addFilter = useCallback((key: keyof T, value: FilterValue) => {
+    const normalizedValue = isActiveFilterValue(value) ? value : null;
+
+    setPendingFilters((prev) => {
+      const next = { ...prev };
+      if (normalizedValue === null) {
+        delete next[key];
+      } else {
+        next[key] = normalizedValue;
+      }
+      return next;
+    });
   }, []);
 
   const gridService = useMemo<GridService<T>>(
     () => ({
       data: paginatedData,
+      rawData: data,
       totalItems: filteredData.length,
       searchBar,
       setData,
@@ -202,13 +254,17 @@ export default function useDataGrid<T>({
       appliedFilters,
       pendingFilters,
       applyFilters,
+      clearFilters,
+      removeFilter,
+      resetPendingFilters,
       addFilter,
       columns,
       filters,
-      onRowClick
+      onRowClick,
     }),
     [
       paginatedData,
+      data,
       filteredData.length,
       searchBar,
       loading,
@@ -219,6 +275,9 @@ export default function useDataGrid<T>({
       appliedFilters,
       pendingFilters,
       applyFilters,
+      clearFilters,
+      removeFilter,
+      resetPendingFilters,
       addFilter,
       columns,
       filters,

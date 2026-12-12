@@ -10,6 +10,7 @@ interface Props<T> {
 export default function DataGrid<T>({ gridService }: Readonly<Props<T>>) {
   const {
     data,
+    rawData,
     totalItems,
     page,
     pageSize,
@@ -20,6 +21,9 @@ export default function DataGrid<T>({ gridService }: Readonly<Props<T>>) {
     addFilter,
     setSearchTerm,
     applyFilters,
+    clearFilters,
+    removeFilter,
+    resetPendingFilters,
     columns,
     filters,
     onRowClick,
@@ -34,13 +38,18 @@ export default function DataGrid<T>({ gridService }: Readonly<Props<T>>) {
     <div className="flex h-full flex-col">
       <DataGridToolbar
         searchBar={searchBar}
+        searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
+        columns={columns}
         filters={filters}
         pendingFilters={pendingFilters}
         appliedFilters={appliedFilters}
         addFilter={addFilter}
         applyFilters={applyFilters}
-        data={data}
+        clearFilters={clearFilters}
+        removeFilter={removeFilter}
+        resetPendingFilters={resetPendingFilters}
+        data={rawData}
       />
 
       <DataGridTable

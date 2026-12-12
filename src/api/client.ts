@@ -92,7 +92,16 @@ apiClient.interceptors.response.use(
                 return apiClient(originalRequest);
             } catch (err) {
                 processQueue(err as AxiosError, null);
-                if (originalRequest.url !== meEndpoint && redirectToSignInIfNeeded()) {
+                const refreshStatus = axios.isAxiosError(err) ? err.response?.status : undefined;
+                const isAuthFailure = refreshStatus === 401 || refreshStatus === 403;
+
+                console.warn('[auth] Token refresh failed:', {
+                    status: refreshStatus,
+                    code: axios.isAxiosError(err) ? err.code : undefined,
+                    detail: axios.isAxiosError(err) ? err.response?.data?.detail : undefined,
+                });
+
+                if (isAuthFailure && originalRequest.url !== meEndpoint && redirectToSignInIfNeeded()) {
                     // Prevent callers from flashing error modals while browser navigates away
                     return new Promise(() => {});
                 }

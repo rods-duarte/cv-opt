@@ -2,6 +2,7 @@
 
 import authService from '@/api/services/authService';
 import userService from '@/api/services/userService';
+import axios from 'axios';
 import { createContext, useContext, ReactNode, useCallback, useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -35,7 +36,7 @@ export function sanitizeRedirectPath(path?: string | null, fallback = '/'): stri
 }
 
 const AuthContext = createContext<IAuthContext | null>(null);
-const REVALIDATE_MIN_INTERVAL_MS = 30_000;
+const REVALIDATE_MIN_INTERVAL_MS = 5 * 60_000; // 5 minutes
 
 export const AuthProvider = ({ children }: Props) => {
     const router = useRouter();
@@ -43,21 +44,37 @@ export const AuthProvider = ({ children }: Props) => {
     const [loading, setLoading] = useState<boolean>(true);
     const lastCheckRef = useRef<number>(0);
 
-    const checkSession = useCallback(async (): Promise<boolean> => {
+    const checkSession = useCallback(async (isBackgroundRevalidation = false): Promise<boolean> => {
         lastCheckRef.current = Date.now();
         try {
             const response = await authService.getMe();
             setUser({ userId: response.data.id, email: response.data.email });
             localStorage.setItem('@app:session', 'active');
             return true;
-        } catch {
-            setUser(null);
-            return false;
+        } catch (error) {
+            const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+            const isUnauthorized = status === 401 || status === 403;
+
+            console.warn('[auth] checkSession failed:', {
+                isBackgroundRevalidation,
+                status,
+                code: axios.isAxiosError(error) ? error.code : undefined,
+                detail: axios.isAxiosError(error) ? error.response?.data?.detail : undefined,
+            });
+
+            // During background revalidation, only log out on confirmed 401/403
+            // (ignore HMR/Fast Refresh cancellations or transient network errors)
+            if (!isBackgroundRevalidation || isUnauthorized) {
+                setUser(null);
+                return false;
+            }
+
+            return true;
         }
     }, []);
 
     useEffect(() => {
-        checkSession().finally(() => {
+        checkSession(false).finally(() => {
             setLoading(false);
         });
     }, [checkSession]);
@@ -90,7 +107,7 @@ export const AuthProvider = ({ children }: Props) => {
         const revalidateIfStale = () => {
             if (document.visibilityState === 'hidden') return;
             if (Date.now() - lastCheckRef.current < REVALIDATE_MIN_INTERVAL_MS) return;
-            void checkSession();
+            void checkSession(true);
         };
 
         window.addEventListener('focus', revalidateIfStale);

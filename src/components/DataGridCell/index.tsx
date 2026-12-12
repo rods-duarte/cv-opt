@@ -5,6 +5,8 @@ interface Props {
   searchTerm?: string;
   className?: string;
   multiline?: boolean;
+  truncate?: boolean;
+  maxWidth?: number;
 }
 
 export default function DataGridCell({
@@ -12,6 +14,8 @@ export default function DataGridCell({
   searchTerm,
   className,
   multiline = false,
+  truncate = false,
+  maxWidth,
 }: Readonly<Props>) {
   const cellContent = () => {
     if (!searchTerm) {
@@ -54,14 +58,22 @@ export default function DataGridCell({
 
   return (
     <td
+      style={multiline && maxWidth ? { maxWidth } : undefined}
       className={clsx(
-        "px-5 py-4 align-middle",
-        multiline ? "whitespace-normal min-w-[340px] max-w-xl" : "whitespace-nowrap"
+        "px-4 py-3.5 align-middle",
+        multiline
+          ? clsx("whitespace-normal", !maxWidth && "min-w-[260px] max-w-md")
+          : "whitespace-nowrap"
       )}
     >
       <div
-        title={multiline && value !== "-" ? value : undefined}
-        className={clsx(multiline && "line-clamp-2 leading-relaxed", className)}
+        title={(multiline || truncate) && value !== "-" ? value : undefined}
+        style={truncate ? { maxWidth: maxWidth ?? 240 } : undefined}
+        className={clsx(
+          multiline && "line-clamp-2 leading-relaxed",
+          truncate && "truncate",
+          className
+        )}
       >
         {cellContent()}
       </div>

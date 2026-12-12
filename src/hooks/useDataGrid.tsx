@@ -15,6 +15,7 @@ interface DataGridConfig<T> {
   initialData: T[];
   columns: Column<T>[];
   filters?: FilterOption<T>[];
+  searchBar?: boolean;
   onRowClick?: (row: T) => void;
 }
 
@@ -26,6 +27,7 @@ export interface GridService<T> {
   pageSize: number;
   columns: Column<T>[];
   filters?: FilterOption<T>[];
+  searchBar?: boolean;
   handlePageChange: (newPage: number) => void;
   searchTerm: string;
   setSearchTerm: Dispatch<SetStateAction<string>>;
@@ -67,6 +69,8 @@ export interface DateColumn<T> extends BaseColumn<T> {
 export interface TextColumn<T> extends BaseColumn<T> {
   type: ColumnType.TEXT;
   multiline?: boolean;
+  truncate?: boolean;
+  maxWidth?: number;
   renderValue?: (row: T) => string;
 }
 
@@ -75,6 +79,7 @@ export type Column<T> = TextColumn<T> | DateColumn<T> | ChoiceColumn<T>;
 export default function useDataGrid<T>({
   initialPage = 1,
   initialPageSize = 10,
+  searchBar = true,
   initialData,
   columns,
   filters,
@@ -156,7 +161,14 @@ export default function useDataGrid<T>({
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, appliedFilters])
+  }, [searchTerm, appliedFilters]);
+
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(filteredData.length / pageSize));
+    if (page > maxPage) {
+      setPage(maxPage);
+    }
+  }, [filteredData.length, page, pageSize]);
 
   const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage);
@@ -179,6 +191,7 @@ export default function useDataGrid<T>({
     () => ({
       data: paginatedData,
       totalItems: filteredData.length,
+      searchBar,
       setData,
       loading,
       page,
@@ -197,6 +210,7 @@ export default function useDataGrid<T>({
     [
       paginatedData,
       filteredData.length,
+      searchBar,
       loading,
       page,
       pageSize,

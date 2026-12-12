@@ -11,9 +11,14 @@ import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
 interface Props<T> {
   columns: GridService<T>["columns"];
   data: GridService<T>["data"];
+  pageSize: number;
   searchTerm: string;
   onRowClick?: (row: T) => void;
 }
+
+const HEADER_HEIGHT = 45;
+const SINGLE_LINE_ROW_HEIGHT = 56;
+const MULTILINE_ROW_HEIGHT = 70;
 
 const COLORS_MAP: Record<string, string> = {
   red: "bg-rose-500/10 text-rose-400 border border-rose-500/20",
@@ -36,12 +41,23 @@ const DOT_COLORS_MAP: Record<string, string> = {
 export default function DataGridTable<T>({
   columns,
   data,
+  pageSize,
   searchTerm,
   onRowClick,
 }: Readonly<Props<T>>) {
+  const hasMultiline = columns.some(
+    (col) => col.type === ColumnType.TEXT && col.multiline
+  );
+  const minHeight =
+    HEADER_HEIGHT +
+    pageSize * (hasMultiline ? MULTILINE_ROW_HEIGHT : SINGLE_LINE_ROW_HEIGHT);
+
   if (data?.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-800 border-dashed bg-neutral-900/20 py-16 text-center">
+      <div
+        style={{ minHeight }}
+        className="mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl border border-neutral-800 border-dashed bg-neutral-900/20 text-center"
+      >
         <span className="text-sm font-medium text-neutral-500">
           Nenhum dado encontrado.
         </span>
@@ -50,7 +66,10 @@ export default function DataGridTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto custom-scrollbar mt-4">
+    <div
+      style={{ minHeight }}
+      className="mt-4 flex-1 overflow-x-auto custom-scrollbar"
+    >
       <table className="min-w-full text-left text-sm">
         <thead>
           <tr className="border-b border-neutral-800 text-neutral-500">
@@ -58,7 +77,7 @@ export default function DataGridTable<T>({
               <th
                 key={String(col.key)}
                 scope="col"
-                className="whitespace-nowrap px-5 py-4 font-semibold text-xs uppercase tracking-widest"
+                className="whitespace-nowrap px-4 py-3.5 font-semibold text-xs uppercase tracking-widest"
               >
                 {col.label}
               </th>
@@ -66,7 +85,7 @@ export default function DataGridTable<T>({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-neutral-800/50">
+        <tbody className="divide-y divide-neutral-800/50 border-b border-neutral-800/50">
           {data.map((row, rowIndex) => (
             <tr
               key={rowIndex}
@@ -127,7 +146,7 @@ export default function DataGridTable<T>({
                     return (
                       <td
                         key={String(col.key)}
-                        className="whitespace-nowrap px-5 py-4 align-middle"
+                        className="whitespace-nowrap px-4 py-3.5 align-middle"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Listbox
@@ -193,6 +212,10 @@ export default function DataGridTable<T>({
                     value={textValue || "-"}
                     searchTerm={searchTerm}
                     multiline={col.type === ColumnType.TEXT && Boolean(col.multiline)}
+                    truncate={col.type === ColumnType.TEXT && Boolean(col.truncate)}
+                    maxWidth={
+                      col.type === ColumnType.TEXT ? col.maxWidth : undefined
+                    }
                     className={
                       col.type === ColumnType.TEXT && col.multiline
                         ? "text-xs text-neutral-400"

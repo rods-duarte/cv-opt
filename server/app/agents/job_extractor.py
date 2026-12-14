@@ -14,6 +14,13 @@ class ExtractedJob(BaseModel):
         default=None,
         description="Hiring company name if explicitly mentioned, otherwise null.",
     )
+    company_context: Optional[str] = Field(
+        default=None,
+        description=(
+            "1-2 concise sentences summarizing the company's industry/domain, stage/size, "
+            "and explicit cultural values or working style if mentioned in the posting; otherwise null."
+        ),
+    )
     job_title: Optional[str] = Field(
         default=None,
         description="Job title / role name as stated in the posting.",
@@ -71,6 +78,10 @@ class ExtractedJob(BaseModel):
     description: str = Field(
         default="",
         description="Clean 2-sentence summary of the role for dashboard preview (max 300 chars).",
+    )
+    company_context: Optional[str] = Field(
+        default=None,
+        description="Optional context about the company. 1-3 sentences covering the sector/domain, company type, and culture as specified in the job posting. (e.g: regulated fintech, early-stage startup, consultancy, B2B SaaS product)",
     )
 
     @field_validator("company_name", "job_title", "location", mode="after")
@@ -165,16 +176,19 @@ job_extractor_agent = Agent(
     system_prompt=(
         "You are a precise HR job posting parser. Extract structured data strictly from the raw job description.\n\n"
         "RULES:\n"
-        "1. ZERO HALLUCINATION: Never invent facts. Return null when company, location, or education is missing.\n"
-        "2. ATOMIC SKILLS ONLY: Separate mandatory ('required_skills') from optional ('preferred_skills'). "
+        "1. ZERO HALLUCINATION: Never invent facts. Return null when company, company_context, location, or education is missing.\n"
+        "2. COMPANY CONTEXT: If the posting mentions the company's industry, product/domain, size/stage (e.g., startup, fintech, consultancy, enterprise), "
+        "or explicit cultural values/working style, summarize it in 1-2 neutral sentences in 'company_context'; otherwise return null.\n"
+        "3. ATOMIC SKILLS ONLY: Separate mandatory ('required_skills') from optional ('preferred_skills'). "
         "Include ONLY short hard or soft skill tags (1-4 words, e.g., 'Python', 'SQL', 'Excel', 'Teamwork'). "
         "Break compound bullets into individual skills. NEVER include full sentences, responsibilities, years of experience, "
         "or education requirements (put degrees/courses in 'education_requirements').\n"
-        "3. ATS KEYWORDS & RESPONSIBILITIES: Capture up to 6 concise responsibilities and key ATS/domain terms.\n"
-        "4. SENIORITY: Map students to 'Estagio'; leadership/management to 'Lideranca'; staff/principal to 'Especialista'; "
+        "4. ATS KEYWORDS & RESPONSIBILITIES: Capture up to 6 concise responsibilities and key ATS/domain/methodology/architecture terms "
+        "using the exact phrasing from the posting.\n"
+        "5. SENIORITY: Map students/internships to 'Estagio'; leadership/management to 'Lideranca'; staff/principal to 'Especialista'; "
         "architecture/mentoring to 'Senior'; otherwise use explicit level or 'Não especificado'.\n"
-        "5. LANGUAGE: Detect the primary language of the job posting ('pt-BR', 'en-US', or 'es').\n"
-        "6. CONCISE SUMMARY: Write 'description' as a clean 2-sentence summary in the posting's language."
+        "6. LANGUAGE: Detect the primary language of the job posting ('pt-BR', 'en-US', or 'es').\n"
+        "7. CONCISE SUMMARY: Write 'description' as a clean 2-sentence summary in the posting's language."
     ),
 )
 

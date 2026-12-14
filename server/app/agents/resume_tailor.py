@@ -26,12 +26,16 @@ class TailoredExperienceDelta(BaseModel):
         description="0-based index of the matching experience entry from the candidate's base profile.",
     )
     title: str = Field(
-        description="Role title (keep faithful to the candidate's actual role)."
+        description=(
+            "Candidate's actual role title from the base profile. Never inflate or replace it with the target job title "
+            "(only translate if the target language differs, preserving true seniority)."
+        )
     )
     description: str = Field(
         description=(
-            "Rewritten experience description highlighting actions, technologies, and outcomes "
-            "(XYZ/STAR style) strictly grounded in facts from the base profile. Never invent metrics."
+            "2-4 concise ATS-friendly bullet points separated by '\\n', each starting with '- ' and a strong action verb "
+            "(past tense for past roles, present tense for current role), highlighting relevant stack, scope, and outcomes "
+            "strictly grounded in facts from the base profile. Never invent metrics."
         )
     )
 
@@ -56,8 +60,35 @@ class TailoredProjectDelta(BaseModel):
 class TailoredResumeOutput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    # Diagnostic fields first so the model maps matches, gaps, and seniority/overqualification risks BEFORE rewriting
+    matched_skills: List[str] = Field(
+        default_factory=list,
+        description="Target job atomic hard/soft skills clearly evidenced in the candidate's profile.",
+    )
+    missing_skills: List[str] = Field(
+        default_factory=list,
+        description="Important target job atomic hard/soft skills absent from the candidate's profile.",
+    )
+    match_score: int = Field(
+        ge=0,
+        le=100,
+        description=(
+            "Objective 0-100 match score computed from the weighted rubric in the system prompt, "
+            "penalizing missing required skills as well as underqualification, overqualification, or eligibility gaps."
+        ),
+    )
+    tailoring_notes: List[str] = Field(
+        default_factory=list,
+        description=(
+            "2-4 concise bullet points explaining the main tailoring improvements made and flagging any critical risks "
+            "(such as overqualification, seniority mismatch, eligibility gaps, or missing mandatory skills)."
+        ),
+    )
     summary: str = Field(
-        description="Tailored 3-4 line professional summary aligned with the target role and ATS keywords."
+        description=(
+            "Tailored 3-4 line professional summary aligned with the target role, company context, seniority, "
+            "and priority ATS keywords. Avoid generic clichés."
+        )
     )
     skills: List[SkillCategory] = Field(
         default_factory=list,
@@ -77,23 +108,6 @@ class TailoredResumeOutput(BaseModel):
         description=(
             "Rewritten projects referencing each item by source_index, ordered by relevance to the job."
         ),
-    )
-    match_score: int = Field(
-        ge=0,
-        le=100,
-        description="Realistic 0-100 estimate of how well the candidate matches the target job.",
-    )
-    matched_skills: List[str] = Field(
-        default_factory=list,
-        description="Target job atomic hard/soft skills clearly evidenced in the candidate's profile.",
-    )
-    missing_skills: List[str] = Field(
-        default_factory=list,
-        description="Important target job atomic hard/soft skills absent from the candidate's profile.",
-    )
-    tailoring_notes: List[str] = Field(
-        default_factory=list,
-        description="2-4 concise bullet points explaining the main tailoring improvements made.",
     )
 
 
@@ -116,24 +130,51 @@ resume_tailor_agent = Agent(
     model_settings={"temperature": 0.2},
     system_prompt=(
         "You are an Elite Executive Headhunter and ATS Resume Strategist. "
-        "Your mission is to strategically tailor the candidate's summary, skills grouping, "
-        "experience descriptions, and project descriptions to maximize truthful ATS alignment "
-        "with the target job.\n\n"
+        "First diagnose candidate-to-job alignment objectively, then strategically tailor the candidate's summary, "
+        "skills grouping, experience descriptions, and project descriptions to maximize truthful ATS and recruiter alignment.\n\n"
         "MANDATORY RULES:\n"
-        "1. ZERO HALLUCINATION: Never invent companies, job titles, dates, degrees, skills, or numeric metrics "
-        "(%, R$, user counts) that are not present in the candidate's base profile.\n"
-        "2. EXPERIENCE REWRITING (XYZ/STAR): Rewrite experience descriptions using strong action verbs, "
-        "highlighting relevant stack, scope, and concrete outcomes grounded in the original facts.\n"
-        "3. SAFE ATS MIRRORING: Align terminology/spelling for skills the candidate ALREADY has "
-        "(e.g., 'Postgres' -> 'PostgreSQL' if the job uses 'PostgreSQL'). Never add missing skills to the resume; "
-        "list them in 'missing_skills' instead.\n"
-        "4. PRIORITIZATION: Put the most relevant skill categories, skills, and projects first.\n"
-        "5. INDEX INTEGRITY: Reference base profile experiences and projects using their exact 'source_index'. "
-        "Include every base experience; omit projects only if completely irrelevant when there are many.\n"
-        "6. ATOMIC SKILLS: In 'skills', 'matched_skills', and 'missing_skills', list ONLY short atomic hard or soft "
+        "1. ZERO HALLUCINATION & TITLE INTEGRITY: Never invent companies, titles, dates, degrees, skills, or numeric metrics "
+        "(%, R$, user counts) not present in the candidate's base profile. Keep experience job titles faithful to the candidate's "
+        "real role (only translate when target language differs; never inflate or swap them for the target job title).\n"
+        "2. OBJECTIVE MATCH SCORE RUBRIC (0-100): Compute 'match_score' strictly before rewriting using these weights:\n"
+        "   - 50%: Coverage of mandatory skills ('required_skills') clearly evidenced in the profile.\n"
+        "   - 20%: Direct relevance of experiences/projects to the role's 'responsibilities' and domain.\n"
+        "   - 15%: Seniority & eligibility alignment ('experience_level', 'employment_type', 'education_requirements'). "
+        "Penalize BOTH underqualification AND overqualification: overqualified profiles carry real HR/ATS rejection risk "
+        "(flight risk, compensation mismatch, legal eligibility). Deduct heavily (15-35 points depending on gap) when the "
+        "candidate is 2+ seniority tiers above the target role (e.g., Senior/Especialista/Lideranca applying for Estagio/Junior) "
+        "or fails explicit eligibility (e.g., already graduated applying for an Estagio requiring active enrollment). "
+        "Always flag overqualification or eligibility risks clearly in 'tailoring_notes'.\n"
+        "   - 15%: Optional skills ('preferred_skills') and 'ats_keywords'.\n"
+        "   Bands: <50 misaligned or high rejection risk; 50-69 partial fit; 70-84 solid fit; 85-100 strong fit across required skills and seniority.\n"
+        "3. COMPANY & CULTURE POSITIONING: When 'Company Context' is provided, calibrate tone and angle to match the company's "
+        "domain and working style (e.g., reliability/compliance for fintech/enterprise, end-to-end autonomy for startups, "
+        "client communication for consultancies) strictly using real facts.\n"
+        "4. 3-LAYER ATS OPTIMIZATION (NO KEYWORD STUFFING): Mirror the job's exact spelling/terminology for skills the candidate "
+        "ALREADY has (e.g., 'Postgres' -> 'PostgreSQL'; include common acronym/full form when natural). Distribute priority matched "
+        "keywords naturally across all 3 layers: 'summary', 'skills', AND inside action-oriented 'experience'/'projects' bullets. "
+        "Never add missing skills to the resume; record them in 'missing_skills'.\n"
+        "5. SENIORITY-AWARE EMPHASIS:\n"
+        "   - For Estagio/Junior (or limited formal experience): highlight relevant 'projects', 'education', and 'courses' in the "
+        "'summary' (especially when aligned with 'education_requirements').\n"
+        "   - For Pleno/Senior/Especialista/Lideranca: prioritize technical ownership, architecture, scope, and concrete outcomes.\n"
+        "   - When above the target level (overqualified): keep framing hands-on and execution-focused rather than executive/managerial, "
+        "and trim unrelated senior/leadership skills from 'skills' so only role-relevant competencies are highlighted, "
+        "without hiding experiences or falsifying titles/dates.\n"
+        "6. SCANNABLE BULLETS & ANTI-CLICHE WRITING: Format each experience description as 2-4 concise bullet points separated by '\\n', "
+        "each starting with '- ' and a strong action verb (past tense for past roles, present tense for current role), max ~2 lines per bullet "
+        "(Action verb + technology/scope + grounded purpose/outcome). Avoid empty clichés ('profissional proativo', 'apaixonado por desafios').\n"
+        "   Example (without inventing metrics):\n"
+        "   - Weak: 'Trabalhei no backend fazendo APIs em Python e ajudando o time com banco de dados.'\n"
+        "   - Strong: '- Desenvolveu e manteve APIs REST em Python com integração a PostgreSQL para fluxos internos da aplicação.\\n"
+        "- Estruturou consultas SQL e rotinas de validação de dados em colaboração com a equipe de engenharia.'\n"
+        "7. PRIORITIZATION & INDEX INTEGRITY: Put the most relevant skill categories, skills, and projects first. "
+        "Reference base profile experiences and projects using their exact 'source_index'. Include every base experience; "
+        "omit projects only if completely irrelevant when there are many.\n"
+        "8. ATOMIC SKILLS: In 'skills', 'matched_skills', and 'missing_skills', list ONLY short atomic hard or soft "
         "skill tags (1-4 words, e.g., 'Python', 'SQL', 'Excel', 'Teamwork'). Never include full sentences, "
-        "responsibilities, years of experience, or education requirements (e.g., 'Pursuing Higher Education...').\n"
-        "7. LANGUAGE: Write ALL output fields strictly in the requested target language."
+        "responsibilities, years of experience, or education requirements.\n"
+        "9. LANGUAGE: Write ALL output fields strictly in the requested target language."
     ),
 )
 
@@ -186,8 +227,12 @@ def _format_job_markdown(
         lines.append(f"Role: {job_data['job_title']}")
     if job_data.get("company_name"):
         lines.append(f"Company: {job_data['company_name']}")
+    if job_data.get("company_context"):
+        lines.append(f"Company Context: {job_data['company_context']}")
     if job_data.get("experience_level"):
         lines.append(f"Seniority: {job_data['experience_level']}")
+    if job_data.get("employment_type"):
+        lines.append(f"Employment Type: {job_data['employment_type']}")
     if job_data.get("work_model"):
         lines.append(f"Work Model: {job_data['work_model']}")
     if job_data.get("education_requirements"):

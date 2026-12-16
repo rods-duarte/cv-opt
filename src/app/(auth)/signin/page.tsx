@@ -8,7 +8,15 @@ import useForm, { FormField, FormStatus } from "@/hooks/useForm";
 import axios from "axios";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  google_cancelled: "Login com o Google cancelado.",
+  google_invalid_state: "Sessão de autenticação expirada. Tente novamente.",
+  google_email_unverified: "Sua conta Google precisa ter um e-mail verificado.",
+  google_not_configured: "Login com o Google não está configurado no servidor.",
+  google_failed: "Não foi possível autenticar com o Google. Tente novamente.",
+};
 
 interface LoginForm {
   email: string;
@@ -31,11 +39,16 @@ const GoogleIcon = (props: React.ComponentProps<"svg">) => (
 );
 
 function LoginPageContent() {
-  const { login, user, loading } = useAuth();
+  const { login, googleLogin, user, loading } = useAuth();
   const { openLoadingModal, closeModal } = useModal();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect");
+  const oauthErrorCode = searchParams.get("error");
+  const oauthErrorMessage = oauthErrorCode
+    ? OAUTH_ERROR_MESSAGES[oauthErrorCode] || OAUTH_ERROR_MESSAGES.google_failed
+    : null;
+  const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
@@ -109,6 +122,15 @@ function LoginPageContent() {
         </div>
 
         <div className="flex w-full max-w-[420px] shrink-0 flex-col rounded-3xl border border-neutral-700/50 bg-neutral-900/40 p-8 shadow-2xl backdrop-blur-xl">
+          {oauthErrorMessage && (
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-300"
+            >
+              {oauthErrorMessage}
+            </div>
+          )}
+
           <Form
             fields={loginFields}
             formConfig={loginForm}
@@ -129,11 +151,21 @@ function LoginPageContent() {
           <div className="flex w-full flex-col gap-4">
             <button
               type="button"
-              onClick={() => {}}
-              className="group relative flex w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/50 py-3.5 px-6 text-sm font-medium text-neutral-300 transition-all duration-200 hover:border-neutral-500 hover:bg-neutral-700 hover:text-white cursor-pointer"
+              disabled={isGoogleRedirecting}
+              onClick={() => {
+                setIsGoogleRedirecting(true);
+                googleLogin(redirectTo);
+              }}
+              className="group relative flex w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/50 py-3.5 px-6 text-sm font-medium text-neutral-300 transition-all duration-200 hover:border-neutral-500 hover:bg-neutral-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
-              <GoogleIcon className="absolute left-5 transition-transform group-hover:scale-110" />
-              Continuar com o Google
+              {isGoogleRedirecting ? (
+                <Spinner className="h-5 w-5" />
+              ) : (
+                <>
+                  <GoogleIcon className="absolute left-5 transition-transform group-hover:scale-110" />
+                  Continuar com o Google
+                </>
+              )}
             </button>
 
             <Link

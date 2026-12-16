@@ -17,7 +17,7 @@ interface User {
 
 interface IAuthContext {
     login: (email: string, password: string, redirectTo?: string | null) => Promise<boolean>;
-    googleLogin: () => void;
+    googleLogin: (redirectTo?: string | null) => void;
     register: (email: string, password: string, confirmPassword: string) => Promise<void>;
     logout: () => Promise<void>;
     checkSession: () => Promise<boolean>;
@@ -138,8 +138,9 @@ export const AuthProvider = ({ children }: Props) => {
         }
     }, [router]);
 
-    const googleLogin = useCallback(() => {
-        window.location.href = authService.googleOAuth();
+    const googleLogin = useCallback((redirectTo?: string | null) => {
+        const safeRedirect = sanitizeRedirectPath(redirectTo, '/');
+        window.location.href = authService.googleOAuth(safeRedirect);
     }, []);
 
     const register = useCallback(async (email: string, password: string, confirmPassword: string) => {

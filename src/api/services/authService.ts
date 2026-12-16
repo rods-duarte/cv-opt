@@ -10,8 +10,12 @@ function getAccessToken(params: SignInData) {
     return api.post(`${apiConfig.endpoints.auth}/token`, params);
 }
 
-function googleOAuth() {
-    return `${apiConfig.baseURL}${apiConfig.endpoints.auth}/signin/google`;
+function googleOAuth(redirectTo?: string | null) {
+    const baseUrl = `${apiConfig.baseURL}${apiConfig.endpoints.auth}/google`;
+    if (redirectTo) {
+        return `${baseUrl}?redirect=${encodeURIComponent(redirectTo)}`;
+    }
+    return baseUrl;
 }
 
 function getMe() {

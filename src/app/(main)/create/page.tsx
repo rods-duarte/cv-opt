@@ -30,9 +30,18 @@ function CreateApplicationPage() {
     } catch (error: unknown) {
       console.error("Error optimizing CV:", error);
 
-      const apiErrorMessage = axios.isAxiosError(error)
-        ? error.response?.data?.detail || error.response?.data?.message
-        : undefined;
+      let apiErrorMessage: string | undefined;
+      if (axios.isAxiosError(error)) {
+        if (error.code === "ECONNABORTED") {
+          apiErrorMessage = "A otimização demorou mais do que o esperado e expirou. Tente novamente.";
+        } else if (error.code === "ERR_CANCELED") {
+          apiErrorMessage = "A requisição foi cancelada antes de concluir. Tente novamente.";
+        } else if (!error.response) {
+          apiErrorMessage = "Não foi possível conectar ao servidor. Verifique se o backend está rodando.";
+        } else {
+          apiErrorMessage = error.response.data?.detail || error.response.data?.message;
+        }
+      }
 
       setErrorMessage(`Não foi possível otimizar o currículo. ${apiErrorMessage || "Tente novamente mais tarde."}`);
       setPageState("error");

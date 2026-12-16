@@ -1,3 +1,5 @@
+import logging
+import time
 from typing import Any, Dict, List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from pydantic_ai import Agent
@@ -5,6 +7,8 @@ from pydantic_ai.usage import UsageLimits
 
 from app.exceptions import AIGenerationError
 from .constants import EXTRACTOR_MODEL
+
+logger = logging.getLogger(__name__)
 
 
 class ExtractedJob(BaseModel):
@@ -172,7 +176,7 @@ job_extractor_agent = Agent(
     EXTRACTOR_MODEL,
     output_type=ExtractedJob,
     retries=2,
-    model_settings={"temperature": 0.0},
+    model_settings={"temperature": 0.0, "thinking": False, "timeout": 60.0},
     system_prompt=(
         "You are a precise HR job posting parser. Extract structured data strictly from the raw job description.\n\n"
         "RULES:\n"
@@ -209,16 +213,30 @@ def _extract_usage_dict(result: Any) -> Dict[str, Any]:
 async def extract_job_data(job_description: str) -> Tuple[ExtractedJob, Dict[str, Any]]:
     sanitized = " ".join(job_description.split())[:8000]
     prompt = f"Texto da vaga:\n{sanitized}"
+    started_at = time.perf_counter()
+    logger.info("[job_extractor] starting with model=%s chars=%d", EXTRACTOR_MODEL, len(sanitized))
     try:
         result = await job_extractor_agent.run(
             prompt,
             usage_limits=UsageLimits(request_limit=4),
         )
+        usage = _extract_usage_dict(result)
+        logger.info(
+            "[job_extractor] done in %.2fs requests=%s tokens=%s",
+            time.perf_counter() - started_at,
+            usage.get("requests"),
+            usage.get("total_tokens"),
+        )
         return result.output, {
             "model_used": EXTRACTOR_MODEL,
-            "usage": _extract_usage_dict(result),
+            "usage": usage,
         }
     except Exception as e:
+        logger.exception(
+            "[job_extractor] failed after %.2fs with model=%s",
+            time.perf_counter() - started_at,
+            EXTRACTOR_MODEL,
+        )
         raise AIGenerationError(
             f"AI service is currently unavailable. Please try again later. Error: {e}"
         )

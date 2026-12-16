@@ -31,6 +31,26 @@ class ResumesRepository:
         
         return self._prisma_to_pydantic(resume_record)
 
+    async def get_resume_with_job_context(
+        self, resume_id: int
+    ) -> Optional[tuple[ResumeSchema, Optional[str], Optional[str]]]:
+        resume_record = await self.prisma.resume.find_unique(
+            where={"id": resume_id},
+            include={"job_applications": True},
+        )
+
+        if not resume_record:
+            return None
+
+        company_name: Optional[str] = None
+        job_title: Optional[str] = None
+        apps = getattr(resume_record, "job_applications", None) or []
+        if apps:
+            company_name = getattr(apps[0], "company_name", None)
+            job_title = getattr(apps[0], "job_title", None)
+
+        return self._prisma_to_pydantic(resume_record), company_name, job_title
+
     async def update_resume(self, resume_id: int, resume_data: ResumeSchema) -> Optional[ResumeSchema]:
         existing = await self.prisma.resume.find_unique(where={"id": resume_id})
         if not existing:

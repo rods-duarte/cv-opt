@@ -487,12 +487,36 @@ function JobApplicationPage() {
       });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const safeName = (initialData.resume_name || "curriculo")
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, "_");
+      const slugifySegment = (value?: string | null, maxLen = 40) => {
+        if (!value) return "";
+        const ascii = value
+          .trim()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        const ignored = [
+          "empresa nao especificada",
+          "titulo nao especificado",
+          "nao informado",
+          "not specified",
+        ];
+        if (ignored.includes(ascii.toLowerCase())) return "";
+        const cleaned = ascii.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+        if (cleaned.length <= maxLen) return cleaned;
+        const cut = cleaned.slice(0, maxLen);
+        const lastUnderscore = cut.lastIndexOf("_");
+        return (lastUnderscore > 0 ? cut.slice(0, lastUnderscore) : cut).replace(/^_+|_+$/g, "");
+      };
+
+      const nameSeg = slugifySegment(initialData.resume_name, 40);
+      const companySeg = slugifySegment(initialData.company_name, 30);
+      const roleSeg = slugifySegment(initialData.job_title, 40);
+      const extraSegments = [companySeg, roleSeg].filter(Boolean);
+      const baseFilename = nameSeg
+        ? [`CV_${nameSeg}`, ...extraSegments].join("_-_")
+        : "Curriculo";
+
       link.href = url;
-      link.download = `curriculo_${safeName}.docx`;
+      link.download = `${baseFilename}.docx`;
       document.body.appendChild(link);
       link.click();
       link.remove();

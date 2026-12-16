@@ -1,10 +1,13 @@
 import os
 import io
 import json
+import re
+import unicodedata
 from typing import Any, Dict, Optional
 import PyPDF2
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -30,6 +33,44 @@ generate_resume_config = types.GenerateContentConfig(
     response_schema=ResumeSchema,
     temperature=0.0,
 )
+
+
+def _ensure_url_scheme(url: str) -> str:
+    cleaned = url.strip()
+    if cleaned.startswith(("http://", "https://")):
+        return cleaned
+    return f"https://{cleaned}"
+
+
+def _add_hyperlink(paragraph, url: str, text: str, font_size: float = 9.0, color_hex: str = "52525B") -> None:
+    part = paragraph.part
+    r_id = part.relate_to(_ensure_url_scheme(url), RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+
+    new_run = OxmlElement("w:r")
+    r_pr = OxmlElement("w:rPr")
+
+    r_color = OxmlElement("w:color")
+    r_color.set(qn("w:val"), color_hex)
+    r_pr.append(r_color)
+
+    r_size = OxmlElement("w:sz")
+    r_size.set(qn("w:val"), str(int(font_size * 2)))
+    r_pr.append(r_size)
+
+    r_size_cs = OxmlElement("w:szCs")
+    r_size_cs.set(qn("w:val"), str(int(font_size * 2)))
+    r_pr.append(r_size_cs)
+
+    new_run.append(r_pr)
+    t = OxmlElement("w:t")
+    t.text = text
+    new_run.append(t)
+
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
 
 
 def _add_bottom_border(paragraph) -> None:
@@ -64,6 +105,68 @@ class ResumesService:
 
     async def get_resume_by_id(self, resume_id: int) -> Optional[ResumeSchema]:
         return await self.resumes_repository.get_resume_by_id(resume_id)
+
+    async def get_resume_with_job_context(
+        self, resume_id: int
+    ) -> Optional[tuple[ResumeSchema, Optional[str], Optional[str]]]:
+        return await self.resumes_repository.get_resume_with_job_context(resume_id)
+
+    @staticmethod
+    def _slugify_segment(text: Optional[str], max_len: int = 40) -> str:
+        if not text:
+            return ""
+        normalized = unicodedata.normalize("NFKD", text.strip())
+        ascii_text = normalized.encode("ascii", "ignore").decode("ascii")
+        cleaned = re.sub(r"[^a-zA-Z0-9]+", "_", ascii_text).strip("_")
+        if len(cleaned) <= max_len:
+            return cleaned
+        truncated = cleaned[:max_len]
+        if "_" in truncated:
+            truncated = truncated.rsplit("_", 1)[0]
+        return truncated.strip("_")
+
+    @classmethod
+    def build_resume_filename(
+        cls,
+        name: Optional[str],
+        company_name: Optional[str] = None,
+        job_title: Optional[str] = None,
+    ) -> str:
+        ignored_placeholders = {
+            "empresa nao especificada",
+            "titulo nao especificado",
+            "nao informado",
+            "not specified",
+        }
+
+        def valid_segment(value: Optional[str], max_len: int) -> str:
+            if not value:
+                return ""
+            plain = (
+                unicodedata.normalize("NFKD", value.strip())
+                .encode("ascii", "ignore")
+                .decode("ascii")
+                .lower()
+            )
+            if plain in ignored_placeholders:
+                return ""
+            return cls._slugify_segment(value, max_len=max_len)
+
+        parts = ["CV"]
+        name_seg = valid_segment(name, max_len=40)
+        company_seg = valid_segment(company_name, max_len=30)
+        role_seg = valid_segment(job_title, max_len=40)
+
+        if name_seg:
+            parts.append(name_seg)
+        if company_seg:
+            parts.append(company_seg)
+        if role_seg:
+            parts.append(role_seg)
+
+        if len(parts) == 1:
+            return "Curriculo"
+        return "_-_".join([parts[0] + "_" + parts[1], *parts[2:]]) if len(parts) > 2 else "_".join(parts)
 
     async def extract_resume_data_with_ai(self, resume_text: str) -> ResumeSchema:
         sanitized_text = " ".join(resume_text.split())
@@ -116,9 +219,14 @@ class ResumesService:
             language=language,
         )
 
-    def generate_resume_html(self, resume_data: ResumeSchema) -> str:
+    def generate_resume_html(
+        self, resume_data: ResumeSchema, document_title: Optional[str] = None
+    ) -> str:
         template = self._jinja_env.get_template("resume_print.html")
-        return template.render(resume=resume_data.model_dump(mode="json"))
+        return template.render(
+            resume=resume_data.model_dump(mode="json"),
+            document_title=document_title,
+        )
 
     def generate_resume_docx(self, resume_data: ResumeSchema) -> bytes:
         if os.path.exists(self.template_path):
@@ -131,14 +239,14 @@ class ResumesService:
         doc = Document()
 
         for section in doc.sections:
-            section.top_margin = Inches(0.6)
-            section.bottom_margin = Inches(0.6)
-            section.left_margin = Inches(0.65)
-            section.right_margin = Inches(0.65)
+            section.top_margin = Inches(0.45)
+            section.bottom_margin = Inches(0.45)
+            section.left_margin = Inches(0.55)
+            section.right_margin = Inches(0.55)
 
         normal_style = doc.styles["Normal"]
         normal_style.font.name = "Calibri"
-        normal_style.font.size = Pt(10.5)
+        normal_style.font.size = Pt(9.8)
         normal_style.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
 
         # Header
@@ -150,31 +258,39 @@ class ResumesService:
         name_run.font.size = Pt(18)
         name_run.font.color.rgb = RGBColor(0x09, 0x09, 0x0B)
 
-        contact_items = [
+        contact_text_items = [
             item
             for item in [
                 resume_data.location,
                 str(resume_data.email) if resume_data.email else None,
                 resume_data.phone,
-                str(resume_data.github) if resume_data.github else None,
             ]
             if item
         ]
-        if contact_items:
-            contact_p = doc.add_paragraph(" | ".join(contact_items))
+        github_url = str(resume_data.github).strip() if resume_data.github else None
+        if contact_text_items or github_url:
+            contact_p = doc.add_paragraph()
             contact_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             contact_p.paragraph_format.space_after = Pt(8)
-            for run in contact_p.runs:
+            if contact_text_items:
+                run = contact_p.add_run(" | ".join(contact_text_items))
                 run.font.size = Pt(9.5)
                 run.font.color.rgb = RGBColor(0x4B, 0x55, 0x63)
+            if github_url:
+                if contact_text_items:
+                    sep = contact_p.add_run(" | ")
+                    sep.font.size = Pt(9.5)
+                    sep.font.color.rgb = RGBColor(0x4B, 0x55, 0x63)
+                _add_hyperlink(contact_p, github_url, github_url, font_size=9.5, color_hex="18181B")
 
         def add_section_heading(title: str) -> None:
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(8)
-            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.space_before = Pt(6)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = True
             run = p.add_run(title.upper())
             run.bold = True
-            run.font.size = Pt(10.5)
+            run.font.size = Pt(10)
             run.font.color.rgb = RGBColor(0x09, 0x09, 0x0B)
             _add_bottom_border(p)
 
@@ -184,17 +300,6 @@ class ResumesService:
             p = doc.add_paragraph(resume_data.summary)
             p.paragraph_format.space_after = Pt(4)
 
-        # Skills
-        non_empty_skills = [g for g in (resume_data.skills or []) if g.list]
-        if non_empty_skills:
-            add_section_heading("Competências")
-            for group in non_empty_skills:
-                p = doc.add_paragraph()
-                p.paragraph_format.space_after = Pt(2)
-                cat_run = p.add_run(f"{group.category}: ")
-                cat_run.bold = True
-                p.add_run(", ".join(group.list))
-
         # Experience
         if resume_data.experience:
             add_section_heading("Experiência Profissional")
@@ -202,6 +307,7 @@ class ResumesService:
                 header = doc.add_paragraph()
                 header.paragraph_format.space_before = Pt(3)
                 header.paragraph_format.space_after = Pt(1)
+                header.paragraph_format.keep_with_next = True
                 title_run = header.add_run(exp.title or "")
                 title_run.bold = True
                 if exp.company:
@@ -215,6 +321,26 @@ class ResumesService:
                     desc = doc.add_paragraph(exp.description)
                     desc.paragraph_format.space_after = Pt(4)
 
+        # Education
+        if resume_data.education:
+            add_section_heading("Formação Acadêmica")
+            for edu in resume_data.education:
+                header = doc.add_paragraph()
+                header.paragraph_format.space_before = Pt(3)
+                header.paragraph_format.space_after = Pt(1)
+                header.paragraph_format.keep_with_next = True
+                deg_run = header.add_run(edu.degree or "")
+                deg_run.bold = True
+                if edu.institution:
+                    header.add_run(f" — {edu.institution}")
+                if edu.period:
+                    period_run = header.add_run(f"  ({edu.period})")
+                    period_run.font.size = Pt(9.5)
+                    period_run.font.color.rgb = RGBColor(0x52, 0x52, 0x5B)
+                if edu.description:
+                    desc = doc.add_paragraph(edu.description)
+                    desc.paragraph_format.space_after = Pt(4)
+
         # Projects
         if resume_data.projects:
             add_section_heading("Projetos")
@@ -222,12 +348,18 @@ class ResumesService:
                 header = doc.add_paragraph()
                 header.paragraph_format.space_before = Pt(3)
                 header.paragraph_format.space_after = Pt(1)
+                header.paragraph_format.keep_with_next = True
                 name_run = header.add_run(proj.name or "")
                 name_run.bold = True
                 if proj.url:
-                    url_run = header.add_run(f"  ({proj.url})")
-                    url_run.font.size = Pt(9.5)
-                    url_run.font.color.rgb = RGBColor(0x52, 0x52, 0x5B)
+                    clean_url = proj.url.strip()
+                    sep = header.add_run("  (")
+                    sep.font.size = Pt(9.0)
+                    sep.font.color.rgb = RGBColor(0x52, 0x52, 0x5B)
+                    _add_hyperlink(header, clean_url, clean_url, font_size=9.0, color_hex="52525B")
+                    close_paren = header.add_run(")")
+                    close_paren.font.size = Pt(9.0)
+                    close_paren.font.color.rgb = RGBColor(0x52, 0x52, 0x5B)
 
                 if proj.technologies:
                     tech_p = doc.add_paragraph()
@@ -243,24 +375,16 @@ class ResumesService:
                     desc = doc.add_paragraph(proj.description)
                     desc.paragraph_format.space_after = Pt(4)
 
-        # Education
-        if resume_data.education:
-            add_section_heading("Formação Acadêmica")
-            for edu in resume_data.education:
-                header = doc.add_paragraph()
-                header.paragraph_format.space_before = Pt(3)
-                header.paragraph_format.space_after = Pt(1)
-                deg_run = header.add_run(edu.degree or "")
-                deg_run.bold = True
-                if edu.institution:
-                    header.add_run(f" — {edu.institution}")
-                if edu.period:
-                    period_run = header.add_run(f"  ({edu.period})")
-                    period_run.font.size = Pt(9.5)
-                    period_run.font.color.rgb = RGBColor(0x52, 0x52, 0x5B)
-                if edu.description:
-                    desc = doc.add_paragraph(edu.description)
-                    desc.paragraph_format.space_after = Pt(4)
+        # Skills
+        non_empty_skills = [g for g in (resume_data.skills or []) if g.list]
+        if non_empty_skills:
+            add_section_heading("Competências")
+            for group in non_empty_skills:
+                p = doc.add_paragraph()
+                p.paragraph_format.space_after = Pt(2)
+                cat_run = p.add_run(f"{group.category}: ")
+                cat_run.bold = True
+                p.add_run(", ".join(group.list))
 
         # Courses
         if resume_data.courses:
@@ -269,6 +393,7 @@ class ResumesService:
                 header = doc.add_paragraph()
                 header.paragraph_format.space_before = Pt(3)
                 header.paragraph_format.space_after = Pt(1)
+                header.paragraph_format.keep_with_next = True
                 cname_run = header.add_run(course.name or "")
                 cname_run.bold = True
                 if course.institution:

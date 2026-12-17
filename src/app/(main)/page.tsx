@@ -13,6 +13,7 @@ import {
   ClockIcon,
   DocumentArrowDownIcon,
   ExclamationTriangleIcon,
+  KeyIcon,
   PlusIcon,
   SparklesIcon,
   UserCircleIcon,
@@ -26,6 +27,8 @@ import {
 } from "@/constants/applicationStatus";
 import jobApplicationService from "@/api/services/jobApplicationService";
 import profileService from "@/api/services/profileService";
+import aiService from "@/api/services/aiService";
+import { hasGeminiApiKey } from "@/utils/aiSettings";
 import { JobApplication } from "@/types/models";
 
 const HOW_IT_WORKS_STEPS = [
@@ -68,23 +71,28 @@ export default function Home() {
   const { user, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [hasProfile, setHasProfile] = useState<boolean>(true);
+  const [hasApiKey, setHasApiKey] = useState<boolean>(true);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(false);
 
   useEffect(() => {
     if (!user) {
       setApplications([]);
       setHasProfile(true);
+      setHasApiKey(true);
       return;
     }
 
     let cancelled = false;
     setIsLoadingData(true);
 
+    const localKeyExists = hasGeminiApiKey();
+
     Promise.allSettled([
       jobApplicationService.getJobApplications(),
       profileService.getUserProfile(),
+      localKeyExists ? Promise.resolve(null) : aiService.getStatus(),
     ])
-      .then(([appsResult, profileResult]) => {
+      .then(([appsResult, profileResult, aiStatusResult]) => {
         if (cancelled) return;
 
         if (appsResult.status === "fulfilled" && Array.isArray(appsResult.value.data)) {
@@ -95,6 +103,14 @@ export default function Home() {
           setHasProfile(Boolean(profileResult.value.data));
         } else {
           setHasProfile(false);
+        }
+
+        if (localKeyExists) {
+          setHasApiKey(true);
+        } else if (aiStatusResult.status === "fulfilled" && aiStatusResult.value) {
+          setHasApiKey(Boolean(aiStatusResult.value.data.has_server_key));
+        } else {
+          setHasApiKey(false);
         }
       })
       .finally(() => {
@@ -179,30 +195,56 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Profile setup reminder for logged-in users without a profile */}
-        {!authLoading && user && !isLoadingData && !hasProfile && (
-          <section className="animate-in fade-in duration-500">
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/50 p-5 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3.5">
-                <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-neutral-300">
-                  <ExclamationTriangleIcon className="h-5 w-5" />
+        {/* Setup reminders for logged-in users missing profile or Gemini API key */}
+        {!authLoading && user && !isLoadingData && (!hasProfile || !hasApiKey) && (
+          <section className="space-y-3 animate-in fade-in duration-500">
+            {!hasProfile && (
+              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/50 p-5 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-neutral-300">
+                    <ExclamationTriangleIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-neutral-100">
+                      Complete seu perfil base antes de criar candidaturas
+                    </h2>
+                    <p className="mt-1 text-xs text-neutral-400">
+                      A IA utiliza suas experiências, projetos e competências cadastradas no perfil para gerar currículos sob medida.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-sm font-semibold text-neutral-100">
-                    Complete seu perfil base antes de criar candidaturas
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-400">
-                    A IA utiliza suas experiências, projetos e competências cadastradas no perfil para gerar currículos sob medida.
-                  </p>
-                </div>
+                <Link
+                  href="/user"
+                  className="shrink-0 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-semibold text-neutral-200 transition-colors hover:bg-neutral-700 hover:text-white"
+                >
+                  Configurar perfil
+                </Link>
               </div>
-              <Link
-                href="/user"
-                className="shrink-0 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-semibold text-neutral-200 transition-colors hover:bg-neutral-700 hover:text-white"
-              >
-                Configurar perfil
-              </Link>
-            </div>
+            )}
+
+            {!hasApiKey && (
+              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/50 p-5 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-neutral-300">
+                    <KeyIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-neutral-100">
+                      Configure sua chave da API Gemini para usar a IA
+                    </h2>
+                    <p className="mt-1 text-xs text-neutral-400">
+                      Sua chave gratuita do Google AI Studio fica salva apenas no navegador e é usada somente nas otimizações.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/config"
+                  className="shrink-0 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-semibold text-neutral-200 transition-colors hover:bg-neutral-700 hover:text-white"
+                >
+                  Configurar chave
+                </Link>
+              </div>
+            )}
           </section>
         )}
 

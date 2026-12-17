@@ -5,8 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 from pydantic_ai import Agent
 from pydantic_ai.usage import UsageLimits
 
+from fastapi import HTTPException, status
 from app.exceptions import AIGenerationError
-from .constants import EXTRACTOR_MODEL
+from .constants import EXTRACTOR_MODEL, build_google_model, is_invalid_api_key_error
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,6 @@ class ExtractedJob(BaseModel):
 
 
 job_extractor_agent = Agent(
-    EXTRACTOR_MODEL,
     output_type=ExtractedJob,
     retries=2,
     model_settings={"temperature": 0.0, "thinking": False, "timeout": 60.0},
@@ -210,14 +210,18 @@ def _extract_usage_dict(result: Any) -> Dict[str, Any]:
         return {}
 
 
-async def extract_job_data(job_description: str) -> Tuple[ExtractedJob, Dict[str, Any]]:
+async def extract_job_data(
+    job_description: str, api_key: Optional[str] = None
+) -> Tuple[ExtractedJob, Dict[str, Any]]:
     sanitized = " ".join(job_description.split())[:8000]
     prompt = f"Texto da vaga:\n{sanitized}"
     started_at = time.perf_counter()
     logger.info("[job_extractor] starting with model=%s chars=%d", EXTRACTOR_MODEL, len(sanitized))
     try:
+        model = build_google_model(EXTRACTOR_MODEL, api_key=api_key)
         result = await job_extractor_agent.run(
             prompt,
+            model=model,
             usage_limits=UsageLimits(request_limit=4),
         )
         usage = _extract_usage_dict(result)
@@ -237,6 +241,11 @@ async def extract_job_data(job_description: str) -> Tuple[ExtractedJob, Dict[str
             time.perf_counter() - started_at,
             EXTRACTOR_MODEL,
         )
+        if is_invalid_api_key_error(e):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Chave da API Gemini inválida ou sem permissão. Verifique sua chave em Configurações.",
+            )
         raise AIGenerationError(
             f"AI service is currently unavailable. Please try again later. Error: {e}"
         )

@@ -40,12 +40,22 @@ class JobApplicationsService:
     async def delete_application(self, application_id: int, user_id: int) -> bool:
         return await self.job_applications_repository.delete_application(application_id, user_id)
 
-    async def extract_job_data_with_ai(self, job_description: str):
-        return await extract_job_data(job_description)
+    async def extract_job_data_with_ai(
+        self, job_description: str, api_key: Optional[str] = None
+    ):
+        return await extract_job_data(job_description, api_key=api_key)
 
-    async def create_new_application(self, current_user: AuthenticatedUser, job_description: str, profile_data: ProfileSchema):
+    async def create_new_application(
+        self,
+        current_user: AuthenticatedUser,
+        job_description: str,
+        profile_data: ProfileSchema,
+        api_key: Optional[str] = None,
+    ):
         logging.info("Starting job application creation process for user: %s", current_user.id)
-        extracted_job, extractor_meta = await self.extract_job_data_with_ai(job_description)
+        extracted_job, extractor_meta = await self.extract_job_data_with_ai(
+            job_description, api_key=api_key
+        )
         job_data_dict = extracted_job.model_dump()
 
         tailor_result = await self.resumes_service.improve_resume_with_ai(
@@ -53,6 +63,7 @@ class JobApplicationsService:
             job_data=job_data_dict,
             raw_job_description=job_description,
             language=extracted_job.language,
+            api_key=api_key,
         )
         optimize_resume = tailor_result.resume
 
@@ -123,6 +134,7 @@ class JobApplicationsService:
         profile_data: ProfileSchema,
         instructions: Optional[str] = None,
         language: Optional[str] = None,
+        api_key: Optional[str] = None,
     ):
         existing = await self.job_applications_repository.get_application_by_id_and_user(
             application_id, current_user.id
@@ -147,6 +159,7 @@ class JobApplicationsService:
             raw_job_description=existing.description,
             user_instructions=instructions,
             language=language,
+            api_key=api_key,
         )
 
         updated_resume = await self.resumes_repository.update_resume(

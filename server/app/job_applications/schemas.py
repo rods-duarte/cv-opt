@@ -45,6 +45,8 @@ class JobApplication(BaseModel):
 
 class CreateJobApplicationRequest(BaseModel):
     job_description: str
+    client_id: str
+    client_secret: str
 
 
 class ReoptimizeJobApplicationRequest(BaseModel):

@@ -1,6 +1,18 @@
 import { ReoptimizeJobApplicationPayload, UpdateJobApplicationPayload } from "@/types/models";
+import { getGeminiApiKey } from "@/utils/aiSettings";
 import api from "../client";
 import apiConfig from "../config";
+
+function buildAIHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+    };
+    const apiKey = getGeminiApiKey();
+    if (apiKey) {
+        headers["X-Gemini-Api-Key"] = apiKey;
+    }
+    return headers;
+}
 
 function getJobApplications() {
     return api.get(`${apiConfig.endpoints.jobApplications}/`, {
@@ -20,9 +32,7 @@ function getJobApplication(id: string) {
 
 function createJobApplication(job_description: string) {
     return api.post(`${apiConfig.endpoints.jobApplications}/`, { job_description }, {
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: buildAIHeaders(),
     });
 }
 
@@ -36,9 +46,7 @@ function updateJobApplication(id: string, job_data: UpdateJobApplicationPayload)
 
 function reoptimizeJobApplication(id: string, payload?: ReoptimizeJobApplicationPayload) {
     return api.post(`${apiConfig.endpoints.jobApplications}/${id}/reoptimize`, payload || {}, {
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: buildAIHeaders(),
     });
 }
 

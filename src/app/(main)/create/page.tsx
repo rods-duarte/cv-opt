@@ -1,8 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import TextareaAutosize from "react-textarea-autosize";
 import { SparklesIcon, CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/solid";
+import { KeyIcon } from "@heroicons/react/24/outline";
 import jobApplicationService from "@/api/services/jobApplicationService";
+import aiService from "@/api/services/aiService";
+import { hasGeminiApiKey } from "@/utils/aiSettings";
 import withAuth from "@/components/withAuth";
 import { useRouter } from "next/navigation";
 import Spinner from "@/components/Spinner";
@@ -14,7 +18,24 @@ function CreateApplicationPage() {
   const [jobDescription, setJobDescription] = useState("");
   const [pageState, setPageState] = useState<PageState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [missingApiKey, setMissingApiKey] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (hasGeminiApiKey()) {
+      setMissingApiKey(false);
+      return;
+    }
+
+    aiService
+      .getStatus()
+      .then((res) => {
+        setMissingApiKey(!res.data.has_server_key);
+      })
+      .catch(() => {
+        setMissingApiKey(false);
+      });
+  }, []);
 
   const handleGenerate = async () => {
     if (jobDescription.trim().length === 0) return;
@@ -63,6 +84,23 @@ function CreateApplicationPage() {
                 Cole a descrição da vaga abaixo. A IA vai cruzar os requisitos com o seu Perfil e gerar um currículo altamente otimizado.
               </p>
             </div>
+
+            {missingApiKey && (
+              <div className="mb-6 flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-5 py-3.5 text-xs text-amber-200">
+                <div className="flex items-center gap-2.5">
+                  <KeyIcon className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span>
+                    Configure sua chave gratuita do Google Gemini antes de otimizar.
+                  </span>
+                </div>
+                <Link
+                  href="/config"
+                  className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
+                >
+                  Configurar chave
+                </Link>
+              </div>
+            )}
 
             <div className="w-full rounded-3xl border border-neutral-800 bg-neutral-900/50 shadow-2xl p-4 transition-all focus-within:border-neutral-600/50 focus-within:bg-neutral-900/80">
               <TextareaAutosize

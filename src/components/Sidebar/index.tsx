@@ -13,6 +13,7 @@ import {
   ChartPieIcon,
   UserCircleIcon,
   ArrowRightEndOnRectangleIcon,
+  Cog6ToothIcon,
   ArrowLeftStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 
@@ -20,6 +21,8 @@ const navigation = [
   { text: "Home", href: "/", icon: <HomeIcon className="h-6 w-6" /> },
   { text: "Nova Candidatura", href: "/create", icon: <PlusCircleIcon className="h-6 w-6" /> },
   { text: "Dashboard", href: "/dashboard", icon: <ChartPieIcon className="h-6 w-6" /> },
+  { text: "Seu Perfil", href: "/user", icon: <UserCircleIcon className="h-6 w-6" /> },
+  { text: "Configurações", href: "/config", icon: <Cog6ToothIcon className="h-6 w-6" /> },
 ];
 
 interface Props {
@@ -70,19 +73,6 @@ const Sidebar = ({ open, setOpen }: Props) => {
                 </Link>
               </li>
             ))}
-
-            {user?.userId && (
-              <li className="w-full">
-                <Link href="/user" className="flex gap-4 py-3 rounded-xl transition-colors hover:bg-neutral-800/40 hover:text-white pl-3 group">
-                  <span className="flex relative items-center text-neutral-500 group-hover:text-neutral-200 transition-colors">
-                    <UserCircleIcon className="h-6 w-6" />
-                    <span className={`whitespace-nowrap text-sm font-medium transition-opacity duration-300 absolute left-10 ${open ? "opacity-100" : "pointer-events-none w-0 opacity-0"}`}>
-                      Seu Perfil
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            )}
           </ul>
         </nav>
 

@@ -11,6 +11,7 @@ from app.users.router import router as users_router
 from app.profiles.router import router as profiles_router
 from app.job_applications.router import router as job_applications_router
 from app.resumes.router import router as resumes_router
+from app.ai.router import router as ai_router
 from app.db_config import connect_prisma, disconnect_prisma
 from app.exceptions import AIGenerationError, DatabaseOperationError
 from contextlib import asynccontextmanager
@@ -53,6 +54,7 @@ app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(job_applications_router)
 app.include_router(resumes_router)
+app.include_router(ai_router)
 
 @app.get("/")
 def root():

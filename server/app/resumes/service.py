@@ -168,7 +168,9 @@ class ResumesService:
             return "Curriculo"
         return "_-_".join([parts[0] + "_" + parts[1], *parts[2:]]) if len(parts) > 2 else "_".join(parts)
 
-    async def extract_resume_data_with_ai(self, resume_text: str) -> ResumeSchema:
+    async def extract_resume_data_with_ai(
+        self, resume_text: str, api_key: Optional[str] = None
+    ) -> ResumeSchema:
         sanitized_text = " ".join(resume_text.split())
 
         prompt = f"""
@@ -180,7 +182,8 @@ class ResumesService:
         """
 
         try:
-            response = await self.client.aio.models.generate_content(
+            client = genai.Client(api_key=api_key) if api_key else self.client
+            response = await client.aio.models.generate_content(
                 model=self.model,
                 contents=prompt,
                 config=self.generate_resume_config,
@@ -210,6 +213,7 @@ class ResumesService:
         raw_job_description: Optional[str] = None,
         user_instructions: Optional[str] = None,
         language: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> TailorResult:
         return await tailor_user_resume(
             profile=profile_data,
@@ -217,6 +221,7 @@ class ResumesService:
             raw_job_description=raw_job_description,
             user_instructions=user_instructions,
             language=language,
+            api_key=api_key,
         )
 
     def generate_resume_html(

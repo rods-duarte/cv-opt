@@ -11,7 +11,8 @@ const apiConfig: ApiConfig = {
         auth: '/auth',
         jobApplications: '/job-applications',
         profile: '/profile',
-        resumes: '/resumes'
+        resumes: '/resumes',
+        ai: '/ai'
     },
     headers: {
         'Content-Type': 'application/json',

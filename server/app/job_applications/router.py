@@ -1,7 +1,11 @@
 from typing import Optional
 from fastapi import APIRouter, Body, status, HTTPException
 from app.auth.security import get_current_user_dependency
-from app.dependencies import job_applications_service_dependency, profiles_service_dependency
+from app.dependencies import (
+    gemini_api_key_dependency,
+    job_applications_service_dependency,
+    profiles_service_dependency,
+)
 from app.job_applications.schemas import (
     CreateJobApplicationRequest,
     ReoptimizeJobApplicationRequest,
@@ -36,12 +40,23 @@ async def get_job_application(current_user: get_current_user_dependency, job_app
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 @router.post("/")
-async def create_job_application(current_user: get_current_user_dependency, job_application_service: job_applications_service_dependency, profile_service: profiles_service_dependency, payload: CreateJobApplicationRequest):
+async def create_job_application(
+    current_user: get_current_user_dependency,
+    job_application_service: job_applications_service_dependency,
+    profile_service: profiles_service_dependency,
+    gemini_api_key: gemini_api_key_dependency,
+    payload: CreateJobApplicationRequest,
+):
     user_profile = await profile_service.get_profile_by_user_id(current_user.id)
     if user_profile is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Profile not found. Please create a profile before applying for a job.")
         
-    response_data = await job_application_service.create_new_application(current_user, payload.job_description, user_profile)
+    response_data = await job_application_service.create_new_application(
+        current_user,
+        payload.job_description,
+        user_profile,
+        api_key=gemini_api_key,
+    )
     
     return response_data
 
@@ -62,6 +77,7 @@ async def reoptimize_job_application(
     current_user: get_current_user_dependency,
     job_application_service: job_applications_service_dependency,
     profile_service: profiles_service_dependency,
+    gemini_api_key: gemini_api_key_dependency,
     application_id: int,
     payload: Optional[ReoptimizeJobApplicationRequest] = Body(default=None),
 ):
@@ -78,6 +94,7 @@ async def reoptimize_job_application(
         profile_data=user_profile,
         instructions=payload.instructions if payload else None,
         language=payload.language if payload else None,
+        api_key=gemini_api_key,
     )
     if updated is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job application not found.")

@@ -16,9 +16,10 @@ from app.resumes.schemas import (
     ResumeSchema,
     SkillCategory,
 )
+from fastapi import HTTPException, status
 from app.profiles.schemas import ProfileSchema
 from app.exceptions import AIGenerationError
-from .constants import TAILOR_MODEL
+from .constants import TAILOR_MODEL, build_google_model, is_invalid_api_key_error
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +315,6 @@ class TailorResult:
 
 
 resume_tailor_agent = Agent(
-    TAILOR_MODEL,
     output_type=TailoredResumeOutput,
     retries=2,
     model_settings={"temperature": 0.2, "thinking": "low", "timeout": 90.0},
@@ -638,6 +638,7 @@ async def tailor_user_resume(
     raw_job_description: Optional[str] = None,
     user_instructions: Optional[str] = None,
     language: Optional[str] = None,
+    api_key: Optional[str] = None,
 ) -> TailorResult:
     """Builds a compact structured prompt, runs the tailoring agent, and merges delta output with base profile."""
     target_language = language or job_data.get("language") or "pt-BR"
@@ -674,8 +675,10 @@ async def tailor_user_resume(
     )
 
     try:
+        model = build_google_model(TAILOR_MODEL, api_key=api_key)
         result = await resume_tailor_agent.run(
             prompt,
+            model=model,
             usage_limits=UsageLimits(request_limit=4),
         )
         tailored_output = result.output
@@ -713,4 +716,9 @@ async def tailor_user_resume(
             time.perf_counter() - started_at,
             TAILOR_MODEL,
         )
+        if is_invalid_api_key_error(e):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Chave da API Gemini inválida ou sem permissão. Verifique sua chave em Configurações.",
+            )
         raise AIGenerationError(f"Falha ao reescrever currículo: {e}")

@@ -59,6 +59,7 @@ apiClient.interceptors.response.use(
         }
 
         const loginEndpoint = apiConfig.endpoints.auth + '/token';
+        const registerEndpoint = apiConfig.endpoints.users + '/';
         const refreshEndpoint = apiConfig.endpoints.auth + '/refresh';
         const meEndpoint = apiConfig.endpoints.auth + '/me';
 
@@ -66,7 +67,10 @@ apiClient.interceptors.response.use(
             return Promise.reject(error);
         }
 
-        if (error.response?.status === 401 && originalRequest.url !== loginEndpoint && !originalRequest._retry) {
+        const isPublicAuthRequest =
+            originalRequest.url === loginEndpoint || originalRequest.url === registerEndpoint;
+
+        if (error.response?.status === 401 && !isPublicAuthRequest && !originalRequest._retry) {
             originalRequest._retry = true;
 
             if (isRefreshing) {

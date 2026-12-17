@@ -5,6 +5,7 @@ import { useModal } from "@/contexts/modalContext";
 import Form from "@/components/Form";
 import Spinner from "@/components/Spinner";
 import useForm, { FormField, FormStatus } from "@/hooks/useForm";
+import axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -38,7 +39,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [loading, user, router]);
 
@@ -81,17 +82,26 @@ export default function SignupPage() {
     fields: registerFields,
     submitCallback: async (formValues) => {
       try {
-        openLoadingModal(); 
-        const response = await register(
+        openLoadingModal();
+        await register(
           formValues.email,
           formValues.password,
           formValues.confirmPassword
         );
-        console.log("REGISTER RESPONSE PAGE: ", response);
-      } catch (error) {
+      } catch (error: unknown) {
         console.error("REGISTER ERROR PAGE: ", error);
+        if (axios.isAxiosError(error)) {
+          if (error.response?.status === 409) {
+            throw new Error("Já existe uma conta cadastrada com este e-mail.");
+          }
+          const detail = error.response?.data?.detail;
+          if (typeof detail === "string" && detail.trim()) {
+            throw new Error(detail);
+          }
+        }
+        throw new Error("Não foi possível criar sua conta. Tente novamente mais tarde.");
       } finally {
-        closeModal(); 
+        closeModal();
       }
     },
     initialStatus: FormStatus.EDIT,

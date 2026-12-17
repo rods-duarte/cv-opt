@@ -19,7 +19,7 @@ async def create_user(user_data: CreateUserSchema, user_service: users_service_d
     user_exists = await user_service.get_user_by_email(user_data.email)
 
     if user_exists:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User already exists")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already exists")
     
     new_user = await user_service.create_user(email=user_data.email, password=user_data.password, provider="LOCAL")
     return UserResponseSchema.model_validate(new_user.model_dump())

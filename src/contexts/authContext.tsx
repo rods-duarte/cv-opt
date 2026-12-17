@@ -151,13 +151,14 @@ export const AuthProvider = ({ children }: Props) => {
                 password,
                 confirm_password: confirmPassword,
             });
+            await login(email, password, '/');
         } catch (error) {
             console.error(error);
             throw error;
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [login]);
 
     const logout = useCallback(async () => {
         try {

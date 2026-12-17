@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { FormField } from "@/hooks/useForm";
+import { AnyFormField } from "@/hooks/useForm";
 import FieldRenderer from "../../FieldRenderer";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/solid";
 
@@ -7,12 +7,12 @@ interface RepeatFieldProps {
   formId: string;
   id: string;
   label: string;
-  value: any[];
+  value: Record<string, unknown>[];
   itemLabel?: string;
   error?: string;
   formErrors?: Record<string, string>;
-  onChange: (name: string, value: any[]) => void;
-  fields: FormField<any>[];
+  onChange: (name: string, value: Record<string, unknown>[]) => void;
+  fields: AnyFormField[];
   min?: number;
   max?: number;
   canEdit: boolean;
@@ -43,12 +43,12 @@ export default function RepeatField({
   }
 
   const createEmptyItem = () =>
-    fields.reduce((acc, field) => {
+    fields.reduce<Record<string, unknown>>((acc, field) => {
       acc[field.id] = field.type === "repeat" || field.type === "tags" ? [] : "";
       return acc;
-    }, {} as Record<string, any>);
+    }, {});
 
-  const updateItem = (itemIndex: number, fieldId: string, fieldValue: any) => {
+  const updateItem = (itemIndex: number, fieldId: string, fieldValue: unknown) => {
     const updatedItems = itemsArray.map((item, index) => {
       if (index === itemIndex) return { ...item, [fieldId]: fieldValue };
       return item;
@@ -81,10 +81,10 @@ export default function RepeatField({
       const itemsToAdd = min - currentArrayLength;
       const newItems = Array.from({ length: itemsToAdd }).map(() => {
         keysRef.current.push(crypto.randomUUID());
-        return fields.reduce((acc, field) => {
+        return fields.reduce<Record<string, unknown>>((acc, field) => {
           acc[field.id] = field.type === "repeat" || field.type === "tags" ? [] : "";
           return acc;
-        }, {} as Record<string, any>);
+        }, {});
       });
       onChange(id, [...itemsArray, ...newItems]);
     }

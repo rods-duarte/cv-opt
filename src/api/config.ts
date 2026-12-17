@@ -4,7 +4,7 @@ interface ApiConfig extends AxiosRequestConfig {
     endpoints: {[key: string]: string};
 }
 const apiConfig: ApiConfig = {
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
+    baseURL: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, ''),
     timeout: 180000,
     endpoints: {
         users: '/users',

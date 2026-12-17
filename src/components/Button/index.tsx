@@ -15,7 +15,11 @@ const Button = ({ href, children, className, ...props }: ButtonProps) => {
 
   if (href) {
     return (
-      <Link href={href} className={combinedClassName} {...(props as any)}>
+      <Link
+        href={href}
+        className={combinedClassName}
+        {...(props as unknown as Omit<React.ComponentProps<typeof Link>, "href">)}
+      >
         {children}
       </Link>
     );

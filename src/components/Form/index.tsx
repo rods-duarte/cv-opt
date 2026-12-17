@@ -1,20 +1,20 @@
-import { FormField, FormState, FormErrors, FormStatus, FormSection } from "@/hooks/useForm";
+import { AnyFormField, FormField, FormState, FormErrors, FormStatus, FormSection } from "@/hooks/useForm";
 import FieldRenderer from "./FieldRenderer";
 
-export interface FormConfig {
+export interface FormConfig<T extends FormState = FormState> {
   formId: string;
   formErrors: FormErrors;
   formStatus: FormStatus;
-  formValues: any;
+  formValues: T;
   sections?: FormSection[];
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
   setFormStatus: (status: FormStatus) => void;
-  setValue: (name: string, value: any) => void;
+  setValue: (name: string, value: unknown) => void;
 }
 
-interface Props<T> {
+interface Props<T extends FormState> {
   fields: FormField<T>[];
-  formConfig: FormConfig;
+  formConfig: FormConfig<T>;
   submitLabel: string;
   disabled?: boolean;
   extraContent?: React.ReactNode;
@@ -30,6 +30,7 @@ export default function Form<T extends FormState>({
   className,
 }: Readonly<Props<T>>) {
   const { formId, formValues, formErrors, handleSubmit, setValue, sections, formStatus, setFormStatus } = formConfig;
+  const valuesMap = formValues as Record<string, unknown>;
 
   const colSpanMap: Record<number, string> = {
     1: "col-span-1",
@@ -76,8 +77,8 @@ export default function Form<T extends FormState>({
         >
           <FieldRenderer
             formId={formId}
-            field={field as FormField<any>}
-            value={formValues[field.id]}
+            field={field as AnyFormField}
+            value={valuesMap[field.id]}
             error={formErrors[String(field.id)]}
             formErrors={formErrors}
             canEdit={formStatus === FormStatus.EDIT}
@@ -115,8 +116,8 @@ export default function Form<T extends FormState>({
               >
                 <FieldRenderer
                   formId={formId}
-                  field={field as FormField<any>}
-                  value={formValues[field.id]}
+                  field={field as AnyFormField}
+                  value={valuesMap[field.id]}
                   error={formErrors[String(field.id)]}
                   formErrors={formErrors}
                   canEdit={formStatus === FormStatus.EDIT}

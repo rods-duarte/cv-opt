@@ -9,11 +9,11 @@ import { memo } from "react";
 interface Props<T> {
   formId: string;
   field: FormField<T>;
-  value: any;
+  value: unknown;
   error?: string;
   formErrors?: Record<string, string>;
   canEdit: boolean;
-  onChange: (name: string, value: any) => void;
+  onChange: (name: string, value: unknown) => void;
 }
 
 function FieldRenderer<T>(props: Props<T>) {
@@ -29,7 +29,7 @@ function FieldRenderer<T>(props: Props<T>) {
           id={String(field.id)}
           label={field.label}
           onChange={(e) => onChange(field.id, e.target.value)}
-          value={value ?? ""}
+          value={typeof value === "string" ? value : value != null ? String(value) : ""}
           required={field.required}
           autoComplete={field.autoComplete || ""}
           error={error}
@@ -46,7 +46,7 @@ function FieldRenderer<T>(props: Props<T>) {
           id={String(field.id)}
           label={field.label}
           onChange={(e) => onChange(field.id, e.target.value)}
-          value={value ?? ""}
+          value={typeof value === "string" ? value : value != null ? String(value) : ""}
           required={field.required}
           error={error}
           placeholder={field.placeholder}
@@ -59,7 +59,7 @@ function FieldRenderer<T>(props: Props<T>) {
           formId={formId}
           id={String(field.id)}
           label={field.label}
-          value={value ?? []}
+          value={Array.isArray(value) ? (value as string[]) : []}
           onChange={onChange}
           error={error}
           placeholder={field.placeholder}
@@ -72,7 +72,7 @@ function FieldRenderer<T>(props: Props<T>) {
           formId={formId}
           id={String(field.id)}
           label={field.label}
-          value={value ?? ""}
+          value={typeof value === "string" ? value : value != null ? String(value) : ""}
           required={field.required}
           onChange={onChange}
           error={error}
@@ -87,7 +87,7 @@ function FieldRenderer<T>(props: Props<T>) {
           id={String(field.id)}
           label={field.label}
           fields={field.fields}
-          value={value ?? []}
+          value={Array.isArray(value) ? (value as Record<string, unknown>[]) : []}
           onChange={onChange}
           error={error}
           formErrors={formErrors}

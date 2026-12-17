@@ -17,9 +17,20 @@ router = APIRouter(
     tags=["auth"],
 )
 
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
-_raw_samesite = os.getenv("COOKIE_SAMESITE", "lax").lower()
+_is_prod = os.getenv("ENV", "development").strip().lower() == "production"
+_raw_samesite = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
 COOKIE_SAMESITE = _raw_samesite if _raw_samesite in ("lax", "strict", "none") else "lax"
+_raw_cookie_secure = os.getenv("COOKIE_SECURE")
+COOKIE_SECURE = (
+    True
+    if COOKIE_SAMESITE == "none"
+    else (
+        _raw_cookie_secure.strip().lower() == "true"
+        if _raw_cookie_secure is not None
+        else _is_prod
+    )
+)
+COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "").strip() or None
 OAUTH_STATE_COOKIE = "oauth_state"
 
 
@@ -36,24 +47,27 @@ def _sanitize_redirect_path(path: str | None, fallback: str = "/") -> str:
 
 
 def _set_auth_cookies(response: Response, access_token: str, refresh_token: str | None = None) -> None:
+    cookie_kwargs: dict = {
+        "httponly": True,
+        "secure": COOKIE_SECURE,
+        "samesite": COOKIE_SAMESITE,
+        "path": "/",
+    }
+    if COOKIE_DOMAIN:
+        cookie_kwargs["domain"] = COOKIE_DOMAIN
+
     response.set_cookie(
         key="access_token",
         value=access_token,
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite=COOKIE_SAMESITE,
-        path="/",
         max_age=15 * 60,  # 15 minutes
+        **cookie_kwargs,
     )
     if refresh_token is not None:
         response.set_cookie(
             key="refresh_token",
             value=refresh_token,
-            httponly=True,
-            secure=COOKIE_SECURE,
-            samesite=COOKIE_SAMESITE,
-            path="/",
             max_age=30 * 24 * 60 * 60,  # 30 days
+            **cookie_kwargs,
         )
 
 
@@ -242,6 +256,15 @@ async def get_me(current_user: get_current_user_dependency):
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(response: Response):
-    response.delete_cookie(key="access_token", httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE, path="/")
-    response.delete_cookie(key="refresh_token", httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE, path="/")
+    delete_kwargs: dict = {
+        "httponly": True,
+        "secure": COOKIE_SECURE,
+        "samesite": COOKIE_SAMESITE,
+        "path": "/",
+    }
+    if COOKIE_DOMAIN:
+        delete_kwargs["domain"] = COOKIE_DOMAIN
+
+    response.delete_cookie(key="access_token", **delete_kwargs)
+    response.delete_cookie(key="refresh_token", **delete_kwargs)
     return LogoutResponseSchema()
